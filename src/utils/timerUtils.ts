@@ -21,15 +21,19 @@ export function formatFocusTime(totalSeconds: number): string {
     return `${h > 0 ? `${h}h ` : ''}${m}m`;
 }
 
-// Parse a "HH:MM" time string into a decimal hour (0–24).
-// Returns null for invalid input so callers can safely ignore bad data.
+// Parse a "HH:MM" time string into a decimal hour (0–24, where 24 is only
+// valid as 24:00). Returns null for invalid input so callers can safely ignore
+// bad data; empty parts are rejected rather than coerced to zero.
 export function timeStringToHour(timeStr: string): number | null {
     const parts = String(timeStr).split(':');
     if (parts.length !== 2) return null;
-    const h = Number(parts[0]);
-    const m = Number(parts[1]);
+    const [hPart, mPart] = parts;
+    if (hPart.trim() === '' || mPart.trim() === '') return null;
+    const h = Number(hPart);
+    const m = Number(mPart);
     if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
     if (h < 0 || h > 24 || m < 0 || m >= 60) return null;
+    if (h === 24 && m !== 0) return null;
     return h + m / 60;
 }
 

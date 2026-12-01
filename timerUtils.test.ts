@@ -31,6 +31,11 @@ test('timeStringToHour rejects invalid input', () => {
   assert.equal(timeStringToHour('abc'), null);
   assert.equal(timeStringToHour(''), null);
   assert.equal(timeStringToHour('12:xx'), null);
+  assert.equal(timeStringToHour('24:30'), null);
+  assert.equal(timeStringToHour('24:01'), null);
+  assert.equal(timeStringToHour('12:'), null);
+  assert.equal(timeStringToHour(':30'), null);
+  assert.equal(timeStringToHour('24:00'), 24);
 });
 
 test('parseTaskMinutes validates and clamps task minutes', () => {
