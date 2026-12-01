@@ -20,14 +20,20 @@ test('isValidImageSize rejects non-positive, invalid, and oversized values', () 
   assert.equal(isValidImageSize(0), false);
   assert.equal(isValidImageSize(-1), false);
   assert.equal(isValidImageSize(NaN), false);
+  assert.equal(isValidImageSize(Infinity), false);
   assert.equal(isValidImageSize(MAX_AVATAR_BYTES + 1), false);
   assert.equal(isValidImageSize(MAX_AVATAR_BYTES), true);
 });
 
-test('parseStoredAvatar accepts only stored image data URLs', () => {
+test('parseStoredAvatar accepts only well-formed image data URLs', () => {
   const png = 'data:image/png;base64,AAAA';
   assert.equal(parseStoredAvatar(null), null);
   assert.equal(parseStoredAvatar('plain text'), null);
   assert.equal(parseStoredAvatar('data:text/plain;base64,AAAA'), null);
+  // Truncated prefix (empty body), non-base64 body, and wrong MIME all fail.
+  assert.equal(parseStoredAvatar('data:image/png;base64,'), null);
+  assert.equal(parseStoredAvatar('data:image/png;base64,###'), null);
+  assert.equal(parseStoredAvatar('data:image/svg+xml;base64,AAAA'), null);
+  assert.equal(parseStoredAvatar('data:image/gif;base64,'), null);
   assert.equal(parseStoredAvatar(png), png);
 });

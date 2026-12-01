@@ -54,6 +54,10 @@ test('offsetHour maps an hour relative to a day start', () => {
   assert.equal(offsetHour(0, 6), 18);
   assert.equal(offsetHour(23, 22), 1);
   assert.equal(offsetHour(18.5, 6), 12.5);
+  // 24:00 wraps to the same position as midnight.
+  assert.equal(offsetHour(24, 0), 0);
+  assert.equal(offsetHour(24, 6), 18);
+  assert.equal(offsetHour(24, 6), offsetHour(0, 6));
 });
 
 test('parseDayStart validates and clamps persisted values', () => {

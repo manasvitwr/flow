@@ -141,14 +141,14 @@ export default function Timer({
         </div>
 
         <div className="timer-plusminus">
-          <button className="timer-plus" onClick={onAddMinute}>+</button>
-          <button className="timer-minus" onClick={onSubtractMinute}>−</button>
+          <button className="timer-plus" onClick={onAddMinute} aria-label="Add one minute">+</button>
+          <button className="timer-minus" onClick={onSubtractMinute} aria-label="Subtract one minute">−</button>
         </div>
 
         <button className="timer-arrow" onClick={() => canScrollNext ? onNext() : onManageTasks()} aria-label="Next Task">›</button>
       </div>
 
-      <button className="fullscreen-btn bottom-right" onClick={toggleFullscreen} title="Toggle Fullscreen">
+      <button className="fullscreen-btn bottom-right" onClick={toggleFullscreen} aria-label="Toggle Fullscreen" title="Toggle Fullscreen">
         <Maximize2 size={22} />
       </button>
     </div>

@@ -24,7 +24,16 @@ export default function Select({ value, options, onChange, ariaLabel }: SelectPr
     Math.max(0, options.findIndex((o) => o.value === value))
   );
 
-  const selected = options.find((o) => o.value === value) || options[0];
+  const selected = options.find((o) => o.value === value);
+
+  // Resync the keyboard highlight to the current value whenever the menu opens,
+  // so a value that isn't the first option is still navigable from it.
+  useEffect(() => {
+    if (open) {
+      const idx = options.findIndex((o) => o.value === value);
+      setHighlight(idx >= 0 ? idx : 0);
+    }
+  }, [open, value, options]);
 
   useEffect(() => {
     if (!open) return;
@@ -70,7 +79,7 @@ export default function Select({ value, options, onChange, ariaLabel }: SelectPr
         aria-label={ariaLabel}
         onClick={() => setOpen((o) => !o)}
       >
-        <span className="flow-select-value">{selected ? selected.label : ""}</span>
+        <span className="flow-select-value">{selected ? selected.label : value}</span>
         <ChevronDown className="flow-select-arrow" size={16} />
       </button>
 

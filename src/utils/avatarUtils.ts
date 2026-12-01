@@ -12,11 +12,14 @@ export function isValidImageSize(size: number): boolean {
     return Number.isFinite(size) && size > 0 && size <= MAX_AVATAR_BYTES;
 }
 
-// Accept only a stored data-URL image; anything else (or malformed data) is
-// treated as "no avatar" so corrupt storage can never break the UI.
+// Accept only a well-formed `data:image/<png|jpeg|webp|gif>;base64,...` URL.
+// Truncated prefixes, non-base64 bodies, and wrong MIME types are rejected so
+// corrupt storage is treated as "no avatar" and never rendered.
+const DATA_URL_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/;
+
 export function parseStoredAvatar(raw: string | null | undefined): string | null {
-    if (!raw || !raw.startsWith('data:image/')) return null;
-    return raw;
+    if (!raw || typeof raw !== 'string') return null;
+    return DATA_URL_RE.test(raw) ? raw : null;
 }
 
 // Read an image file, center-crop it to a square, and downscale to a small

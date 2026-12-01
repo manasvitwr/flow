@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Settings as SettingsIcon, X } from "lucide-react";
 import Select from "./Select";
 import { formatFocusTime, formatHourLabel } from "../utils/timerUtils";
@@ -75,6 +75,16 @@ export default function Settings({
   const pct = goalSeconds > 0 ? Math.min(100, Math.round((liveFocusSeconds / goalSeconds) * 100)) : 0;
   const remaining = Math.max(0, goalSeconds - liveFocusSeconds);
 
+  // Always offer a matching option for the current goal, even if it isn't one
+  // of the presets (e.g. a persisted custom value), so the menu never lies.
+  const goalOptions = useMemo(() => {
+    const list = [...GOAL_OPTIONS];
+    if (!list.some((o) => o.value === String(goalSeconds))) {
+      list.push({ value: String(goalSeconds), label: formatFocusTime(goalSeconds) });
+    }
+    return list;
+  }, [goalSeconds]);
+
   return (
     <div className="settings" ref={rootRef}>
       <button
@@ -128,7 +138,7 @@ export default function Settings({
               <label>Daily goal</label>
               <Select
                 value={String(goalSeconds)}
-                options={GOAL_OPTIONS}
+                options={goalOptions}
                 onChange={(v) => onGoalChange(Number(v))}
                 ariaLabel="Daily focus goal"
               />
