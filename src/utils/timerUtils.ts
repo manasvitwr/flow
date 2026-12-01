@@ -1,9 +1,50 @@
 export const getTodayKey = (date = new Date()) => date.toISOString().split('T')[0];
 export const FOCUS_KEY = (date = new Date()) => `focusTime-${getTodayKey(date)}`;
 export const TASKS_KEY = 'tasks';
+export const BOOKMARKS_KEY = 'bookmarks';
+export const DAY_START_KEY = 'dayStartHour';
+
+export const DEFAULT_DURATION = 45 * 60;
+export const MAX_SECONDS = 59 * 60;
+export const DEFAULT_DAY_START = 0;
 
 export function formatFocusTime(totalSeconds: number): string {
     const h = Math.floor(totalSeconds / 3600);
     const m = Math.floor((totalSeconds % 3600) / 60);
     return `${h > 0 ? `${h}h ` : ''}${m}m`;
+}
+
+// Parse a "HH:MM" time string into a decimal hour (0–24).
+// Returns null for invalid input so callers can safely ignore bad data.
+export function timeStringToHour(timeStr: string): number | null {
+    const parts = String(timeStr).split(':');
+    if (parts.length !== 2) return null;
+    const h = Number(parts[0]);
+    const m = Number(parts[1]);
+    if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+    if (h < 0 || h > 24 || m < 0 || m >= 60) return null;
+    return h + m / 60;
+}
+
+// Clamp and validate a persisted day-start hour (0–23). Falls back to midnight.
+export function parseDayStart(raw: string | null | undefined): number {
+    if (raw === null || raw === undefined) return DEFAULT_DAY_START;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return DEFAULT_DAY_START;
+    return Math.max(0, Math.min(23, Math.floor(n)));
+}
+
+// Map an absolute hour (0–24) to its position within a day that begins at
+// `dayStart`. Result is a decimal hour in [0, 24) relative to the day start.
+export function offsetHour(hour: number, dayStart: number): number {
+    return (((hour - dayStart) % 24) + 24) % 24;
+}
+
+// Render an absolute hour as a 12-hour clock label (e.g. 0 -> "12 AM").
+export function formatHourLabel(hour: number): string {
+    const h = ((Math.floor(hour) % 24) + 24) % 24;
+    if (h === 0) return '12 AM';
+    if (h < 12) return `${h} AM`;
+    if (h === 12) return '12 PM';
+    return `${h - 12} PM`;
 }
