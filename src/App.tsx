@@ -1,43 +1,83 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
-import ReactDOM from 'react-dom';
 import Timer from "./components/Timer";
 import TaskManager from "./components/TaskManager";
 import Timeline from "./components/Timeline";
-import TamagotchiMode from "./modes/tamagotchi/TamagotchiMode";
 import BookmarkOptions from "./components/BookmarkOptions";
+import Settings from "./components/Settings";
+import ConfirmDialog from "./components/ConfirmDialog";
 import "./App.css";
 import "./styles/global.css";
 import './styles/fonts.css';
-import { Settings, Coffee, Dumbbell, Moon, Sun, Gamepad2, Music } from "lucide-react";
 import Footer from './components/Footer';
 import pixelatedWave from './assets/icons/pixelated-wave.svg';
 
-// Utility to get today's key
-import { getTodayKey, FOCUS_KEY, TASKS_KEY, formatFocusTime } from './utils/timerUtils';
+import { FOCUS_KEY, TASKS_KEY, BOOKMARKS_KEY, DAY_START_KEY, formatFocusTime, timeStringToHour, parseDayStart, DEFAULT_DURATION } from './utils/timerUtils';
 import { useTimer } from './hooks/useTimer';
+import type { Task, Bookmark } from './types';
+
+// Read tasks from localStorage, tolerating missing or malformed data while
+// preserving the existing on-disk format ({ label, duration, startTimestamp? }).
+function loadTasks(): Task[] {
+  const stored = localStorage.getItem(TASKS_KEY);
+  if (!stored) return [{ label: "Enter Task", duration: DEFAULT_DURATION }];
+  try {
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [{ label: "Enter Task", duration: DEFAULT_DURATION }];
+    const normalized = parsed
+      .filter((t) => t && typeof t === 'object')
+      .map((t) => ({
+        label: typeof t.label === 'string' && t.label ? t.label : 'Task',
+        duration: Number.isFinite(Number(t.duration)) && Number(t.duration) > 0 ? Number(t.duration) : DEFAULT_DURATION,
+        ...(Number.isFinite(Number(t.startTimestamp)) ? { startTimestamp: Number(t.startTimestamp) } : {}),
+      }));
+    return normalized.length > 0 ? normalized : [{ label: "Enter Task", duration: DEFAULT_DURATION }];
+  } catch {
+    return [{ label: "Enter Task", duration: DEFAULT_DURATION }];
+  }
+}
+
+function loadBookmarks(): Bookmark[] {
+  const stored = localStorage.getItem(BOOKMARKS_KEY);
+  if (!stored) return [];
+  try {
+    const parsed = JSON.parse(stored);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((b) => b && typeof b === 'object' && Number.isFinite(Number(b.hour)))
+      .map((b) => ({
+        type: typeof b.type === 'string' ? b.type : '',
+        hour: Number(b.hour),
+        label: typeof b.label === 'string' ? b.label : String(b.type ?? ''),
+      }));
+  } catch {
+    return [];
+  }
+}
 
 export default function App() {
-  // Load tasks from localStorage or default
-  const [tasks, setTasks] = useState(() => {
-    const stored = localStorage.getItem(TASKS_KEY);
-    if (stored) return JSON.parse(stored);
-    return [{ label: "Enter Task", duration: 45 * 60 }];
-  });
-
+  // Load tasks from localStorage or default. Reading is defensive: corrupted
+  // or non-array data must not crash the app, and existing user data is preserved.
+  const [tasks, setTasks] = useState<Task[]>(() => loadTasks());
   const [currentTaskIndex, setCurrentTaskIndex] = useState(0);
   const [showTaskManager, setShowTaskManager] = useState(false);
-  const [bookmarks, setBookmarks] = useState<any[]>([]);
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>(() => loadBookmarks());
   const [isTamagotchiMode, setIsTamagotchiMode] = useState(false);
-  const [isSoundEnabled, setIsSoundEnabled] = useState(true);
+  const [isSoundEnabled] = useState(true);
+
+  const [dayStart, setDayStart] = useState<number>(() => parseDayStart(localStorage.getItem(DAY_START_KEY)));
 
   const [focusTime, setFocusTime] = useState(() => {
     const stored = localStorage.getItem(FOCUS_KEY());
-    return stored ? parseInt(stored, 10) : 0;
+    const parsed = parseInt(stored || '', 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
   });
 
-  const timerRef = useRef<any>(null);
+  const [showResetDialog, setShowResetDialog] = useState(false);
+  const [didReset, setDidReset] = useState(false);
+  const prevFocusRef = useRef<number | null>(null);
+
   const beepSound = useRef(new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YU'));
-  const [isTaskCompleting, setIsTaskCompleting] = useState(false);
+  const [isTaskCompleting] = useState(false);
 
   // Persistence
   useEffect(() => {
@@ -45,8 +85,16 @@ export default function App() {
   }, [tasks]);
 
   useEffect(() => {
+    localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
+  }, [bookmarks]);
+
+  useEffect(() => {
     localStorage.setItem(FOCUS_KEY(), String(focusTime));
   }, [focusTime]);
+
+  useEffect(() => {
+    localStorage.setItem(DAY_START_KEY, String(dayStart));
+  }, [dayStart]);
 
 
 
@@ -73,11 +121,11 @@ export default function App() {
     addMinute: _addMinute,
     subtractMinute: _subtractMinute,
     reset: _reset
-  } = useTimer(tasks[currentTaskIndex]?.duration || 45 * 60, currentTaskIndex, handleTaskEnd);
+  } = useTimer(tasks[currentTaskIndex]?.duration || DEFAULT_DURATION, currentTaskIndex, handleTaskEnd);
 
   // Sync remaining time back into the task so the task list stays current
   const syncTaskDuration = useCallback((newTime: number) => {
-    setTasks((prev: any[]) => {
+    setTasks((prev: Task[]) => {
       const updated = [...prev];
       if (updated[currentTaskIndex]) {
         updated[currentTaskIndex] = { ...updated[currentTaskIndex], duration: newTime };
@@ -90,7 +138,7 @@ export default function App() {
   const handlePause = () => { _pause(); syncTaskDuration(timeRemaining); };
   const handleAddMinute = () => { _addMinute(); syncTaskDuration(Math.min(timeRemaining + 60, 59 * 60)); };
   const handleSubtractMinute = () => { _subtractMinute(); syncTaskDuration(Math.max(timeRemaining - 60, 0)); };
-  const handleReset = () => { const dur = tasks[currentTaskIndex]?.duration || 45 * 60; _reset(dur); };
+  const handleReset = () => { const dur = tasks[currentTaskIndex]?.duration || DEFAULT_DURATION; _reset(dur); };
 
   // Play beep sound when timer changes
   useEffect(() => {
@@ -110,10 +158,9 @@ export default function App() {
   };
   const handleManageTasks = () => setShowTaskManager(true);
 
-  const handleAddBookmark = (type: any, timeStr: any) => {
-    const [h, m] = timeStr.split(":").map(Number);
-    if (isNaN(h) || isNaN(m)) return;
-    const hour = h + m / 60;
+  const handleAddBookmark = (type: string, timeStr: string) => {
+    const hour = timeStringToHour(timeStr);
+    if (hour === null) return;
     const label = type === "coffee" ? "Break" :
       type === "gym" ? "Gym" :
         type === "sleep" ? "Sleep" :
@@ -121,17 +168,17 @@ export default function App() {
     setBookmarks((prev) => [...prev, { type, hour, label }]);
   };
 
-  const handleRemoveBookmark = (index: any) => {
+  const handleRemoveBookmark = (index: number) => {
     setBookmarks((prev) => prev.filter((_, i) => i !== index));
   };
 
-  const handleAddTask = (task: any) => {
+  const handleAddTask = (task: Pick<Task, 'label' | 'duration'>) => {
     const newTasks = [...tasks, { label: task.label, duration: task.duration, startTimestamp: Date.now() }];
     setTasks(newTasks);
     setShowTaskManager(false);
   };
 
-  const handleDeleteTask = (index: any) => {
+  const handleDeleteTask = (index: number) => {
     const newTasks = tasks.filter((_, i) => i !== index);
     setTasks(newTasks);
     if (index === currentTaskIndex) {
@@ -147,7 +194,7 @@ export default function App() {
     }
   };
 
-  const handleReorderTasks = (fromIndex: any, toIndex: any) => {
+  const handleReorderTasks = (fromIndex: number, toIndex: number) => {
     const newTasks = [...tasks];
     const [movedTask] = newTasks.splice(fromIndex, 1);
     newTasks.splice(toIndex, 0, movedTask);
@@ -156,17 +203,48 @@ export default function App() {
     setShowTaskManager(false);
   };
 
-  const handleEditTaskLabel = (newLabel: any) => {
-    setTasks((tasks: any) => {
+  const handleEditTaskLabel = (newLabel: string) => {
+    setTasks((tasks) => {
       const updated = [...tasks];
-      updated[currentTaskIndex] = { ...updated[currentTaskIndex], label: newLabel };
+      if (updated[currentTaskIndex]) {
+        updated[currentTaskIndex] = { ...updated[currentTaskIndex], label: newLabel };
+      }
       return updated;
     });
   };
 
-  const handleResetFocusTime = () => {
+  const handleEditTask = (index: number, updates: Partial<Task>) => {
+    setTasks((prev) => {
+      const updated = [...prev];
+      if (updated[index]) {
+        updated[index] = { ...updated[index], ...updates };
+      }
+      return updated;
+    });
+  };
+
+  const requestResetSession = () => {
+    prevFocusRef.current = focusTime;
+    setDidReset(false);
+    setShowResetDialog(true);
+  };
+
+  const confirmReset = () => {
+    prevFocusRef.current = focusTime;
     setFocusTime(0);
-    localStorage.setItem(FOCUS_KEY(), "0");
+    setDidReset(true);
+  };
+
+  const undoReset = () => {
+    if (prevFocusRef.current !== null) setFocusTime(prevFocusRef.current);
+    prevFocusRef.current = null;
+    setShowResetDialog(false);
+    setDidReset(false);
+  };
+
+  const cancelReset = () => {
+    setShowResetDialog(false);
+    setDidReset(false);
   };
 
   const minutes = String(Math.floor(timeRemaining / 60)).padStart(2, "0");
@@ -209,18 +287,22 @@ export default function App() {
       <div className="main-layout">
         <div className="timer-panel">
           <div style={{ width: '100%' }}>
-            <div style={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', marginBottom: '0.5rem', gap: '0.5rem', position: 'relative' }}>
+            <div className="timer-toolbar">
               {/* Focus Time Display */}
-              <div style={{ fontWeight: 600, fontSize: '1.1rem', color: '#fff', marginRight: '1.5rem', fontFamily: isTamagotchiMode ? "'Minecraftia', monospace" : 'inherit', letterSpacing: '0.08em', textShadow: isTamagotchiMode ? '0 0 5px #fdfdfdff' : 'none', whiteSpace: 'nowrap' }}>
+              <div className="focus-time-display" style={isTamagotchiMode ? { fontFamily: "'Minecraftia', monospace", textShadow: '0 0 5px #fdfdfdff' } : undefined}>
                 Today's Focus: {formatFocusTime(focusTime)}
               </div>
 
               <BookmarkOptions onAddBookmark={handleAddBookmark} isTamagotchiMode={isTamagotchiMode} />
 
+              <Settings dayStart={dayStart} onDayStartChange={setDayStart} />
+
               <button
                 className={`tamagotchi-toggle ${isTamagotchiMode ? 'active' : ''}`}
                 onClick={() => setIsTamagotchiMode(!isTamagotchiMode)}
-                title="Switch Mode"
+                title="Pixel Mode"
+                aria-label="Toggle Pixel Mode"
+                aria-pressed={isTamagotchiMode}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -249,10 +331,6 @@ export default function App() {
                   </g>
                 </svg>
               </button>
-              {/* to reset Focus Time Button */}
-              <button style={{ marginLeft: 'auto', background: '#222', color: '#fff', border: '1px solid #b2b2b2', borderRadius: 8, padding: '0.5rem 1rem', fontWeight: 500, cursor: 'pointer' }} onClick={handleResetFocusTime}>
-                Reset Session
-              </button>
             </div>
             <div className="timer-card" style={{
               opacity: isTaskCompleting ? 0 : 1,
@@ -273,7 +351,6 @@ export default function App() {
                 onManageTasks={handleManageTasks}
                 canScrollPrev={canScrollPrev}
                 canScrollNext={canScrollNext}
-                onAddBookmark={handleAddBookmark}
                 onEditTaskLabel={handleEditTaskLabel}
                 onReset={handleReset}
               />
@@ -285,7 +362,12 @@ export default function App() {
                     tasks={tasks}
                     onAdd={handleAddTask}
                     onDelete={handleDeleteTask}
+                    onEdit={handleEditTask}
                     onReorder={handleReorderTasks}
+                    onResetSession={() => {
+                      setShowTaskManager(false);
+                      requestResetSession();
+                    }}
                     onClose={() => setShowTaskManager(false)}
                   />
                 </div>
@@ -294,9 +376,27 @@ export default function App() {
           </div>
         </div>
         <div className="timeline-sidebar">
-          <Timeline bookmarks={bookmarks} currentHour={currentHour} onRemoveBookmark={handleRemoveBookmark} />
+          <Timeline
+            bookmarks={bookmarks}
+            currentHour={currentHour}
+            dayStart={dayStart}
+            onRemoveBookmark={handleRemoveBookmark}
+          />
         </div>
       </div>
+      {showResetDialog && (
+        <ConfirmDialog
+          title={didReset ? "Session Reset" : "Reset Session?"}
+          confirmLabel={didReset ? "Undo" : "Reset"}
+          cancelLabel={didReset ? "Close" : "Cancel"}
+          onConfirm={didReset ? undoReset : confirmReset}
+          onCancel={cancelReset}
+        >
+          {didReset
+            ? "Today's focus time has been reset to zero."
+            : "This clears today's focus time (Today's Focus). Your tasks and bookmarks are not affected."}
+        </ConfirmDialog>
+      )}
       <Footer isTamagotchiMode={isTamagotchiMode} />
     </div>
   );

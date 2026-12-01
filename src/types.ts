@@ -4,3 +4,9 @@ export interface Task {
   duration: number;
   startTimestamp?: number;
 }
+
+export interface Bookmark {
+  type: string;
+  hour: number;
+  label: string;
+}

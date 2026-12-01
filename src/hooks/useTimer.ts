@@ -4,7 +4,7 @@ const MAX_SECONDS = 59 * 60; // 59:00 hard cap
 
 export function useTimer(
     initialDuration: number,
-    resetKey: any,          // changes only when we want a real reset (e.g. task switch)
+    resetKey: number,       // changes only when we want a real reset (e.g. task switch)
     onEnd: () => void
 ) {
     const [timeRemaining, setTimeRemaining] = useState(Math.min(initialDuration, MAX_SECONDS));
@@ -20,7 +20,7 @@ export function useTimer(
     }, [resetKey]);
 
     useEffect(() => {
-        let intervalId: any;
+        let intervalId: number | undefined;
 
         if (isRunning) {
             if (!endTimeRef.current) {

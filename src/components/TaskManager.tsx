@@ -1,6 +1,6 @@
 import React, { useState, useRef } from "react";
 
-export default function TaskManager({ tasks, onAdd, onDelete, onReorder, onClose }) {
+export default function TaskManager({ tasks, onAdd, onDelete, onEdit, onReorder, onResetSession, onClose }) {
   const [editingIndex, setEditingIndex] = useState(null);
   const [editName, setEditName] = useState("");
   const [editMinutes, setEditMinutes] = useState("");
@@ -18,10 +18,9 @@ export default function TaskManager({ tasks, onAdd, onDelete, onReorder, onClose
   };
 
   const handleEditSave = (idx) => {
-    if (editName && editMinutes) {
-      const mins = Math.min(parseInt(editMinutes), 59);
-      tasks[idx].label = editName;
-      tasks[idx].duration = mins * 60;
+    const mins = parseInt(editMinutes, 10);
+    if (editName && Number.isFinite(mins) && mins > 0) {
+      onEdit(idx, { label: editName, duration: Math.min(mins, 59) * 60 });
       setEditingIndex(null);
     }
   };
@@ -342,6 +341,24 @@ export default function TaskManager({ tasks, onAdd, onDelete, onReorder, onClose
             }}
           >
             + Add Task
+          </button>
+        )}
+        {onResetSession && (
+          <button
+            onClick={onResetSession}
+            style={{
+              marginTop: 12,
+              width: "100%",
+              border: "none",
+              background: "transparent",
+              color: "#9a9a9a",
+              fontSize: 14,
+              padding: "8px 0",
+              fontFamily: "Inter, sans-serif",
+              cursor: "pointer",
+            }}
+          >
+            Reset Session
           </button>
         )}
       </div>
