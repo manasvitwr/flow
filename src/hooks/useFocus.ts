@@ -8,7 +8,7 @@ import {
     MAX_SECONDS,
     SESSION_START_KEY,
     splitSessionAtBoundary,
-} from '../utils/timerUtils';
+} from '../utils/timerUtils.ts';
 
 export interface FocusPeriod {
     periodStart: number;
