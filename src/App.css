@@ -688,7 +688,8 @@ body {
 .timer-plus:focus-visible,
 .timer-minus:focus-visible,
 .fullscreen-btn:focus-visible,
-.avatar:focus-visible,
+.avatar-trigger:focus-visible,
+.avatar-remove:focus-visible,
 .manage-tasks:focus-visible,
 .task-label-pill:focus-visible {
   outline: 2px solid #fff;
@@ -850,16 +851,25 @@ body {
   display: inline-flex;
   width: 100%;
   height: 100%;
-  box-sizing: border-box;
   border-radius: 50%;
+}
+
+.avatar-trigger {
+  display: inline-flex;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0;
   border: 2px solid #fff;
+  border-radius: 50%;
   background: #fff;
   box-shadow: 0 2px 8px #0007;
   cursor: pointer;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .avatar-img {
+  display: block;
   width: 100%;
   height: 100%;
   border-radius: 50%;

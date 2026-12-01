@@ -44,21 +44,16 @@ export default function Avatar() {
   };
 
   return (
-    <span
-      className="avatar"
-      role="button"
-      tabIndex={0}
-      aria-label={avatarUrl ? "Change avatar image" : "Choose avatar image"}
-      title="Change avatar"
-      onClick={openPicker}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          openPicker();
-        }
-      }}
-    >
-      <img src={avatarUrl || avatarIcon} alt="Your avatar" className="avatar-img" />
+    <span className="avatar">
+      <button
+        type="button"
+        className="avatar-trigger"
+        aria-label={avatarUrl ? "Change avatar image" : "Choose avatar image"}
+        title="Change avatar"
+        onClick={openPicker}
+      >
+        <img src={avatarUrl || avatarIcon} alt="Your avatar" className="avatar-img" />
+      </button>
       <input
         ref={inputRef}
         type="file"
