@@ -135,9 +135,9 @@ export default function App() {
   }, [currentTaskIndex]);
 
   const handleStart = _start;
-  const handlePause = () => { _pause(); syncTaskDuration(timeRemaining); };
-  const handleAddMinute = () => { _addMinute(); syncTaskDuration(Math.min(timeRemaining + 60, 59 * 60)); };
-  const handleSubtractMinute = () => { _subtractMinute(); syncTaskDuration(Math.max(timeRemaining - 60, 0)); };
+  const handlePause = () => { syncTaskDuration(_pause()); };
+  const handleAddMinute = () => { syncTaskDuration(_addMinute()); };
+  const handleSubtractMinute = () => { syncTaskDuration(_subtractMinute()); };
   const handleReset = () => { const dur = tasks[currentTaskIndex]?.duration || DEFAULT_DURATION; _reset(dur); };
 
   // Play beep sound when timer changes

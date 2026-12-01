@@ -1,19 +1,24 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-
-const MAX_SECONDS = 59 * 60; // 59:00 hard cap
+import { MAX_SECONDS } from '../utils/timerUtils';
 
 export function useTimer(
     initialDuration: number,
     resetKey: number,       // changes only when we want a real reset (e.g. task switch)
     onEnd: () => void
 ) {
-    const [timeRemaining, setTimeRemaining] = useState(Math.min(initialDuration, MAX_SECONDS));
+    const initialTime = Math.min(initialDuration, MAX_SECONDS);
+    const [timeRemaining, setTimeRemaining] = useState(initialTime);
     const [isRunning, setIsRunning] = useState(false);
     const endTimeRef = useRef<number | null>(null);
+    // Mirrors the latest remaining time so imperative controls can return the
+    // exact new value even before React re-renders.
+    const timeRef = useRef(initialTime);
 
     // Reset ONLY when resetKey changes, not when duration is synced back from App
     useEffect(() => {
-        setTimeRemaining(Math.min(initialDuration, MAX_SECONDS));
+        const next = Math.min(initialDuration, MAX_SECONDS);
+        timeRef.current = next;
+        setTimeRemaining(next);
         setIsRunning(false);
         endTimeRef.current = null;
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -32,11 +37,13 @@ export function useTimer(
                 const remaining = Math.round((endTimeRef.current! - now) / 1000);
 
                 if (remaining <= 0) {
+                    timeRef.current = 0;
                     setTimeRemaining(0);
                     setIsRunning(false);
                     endTimeRef.current = null;
                     onEnd();
                 } else {
+                    timeRef.current = remaining;
                     setTimeRemaining(remaining);
                 }
             }, 100);
@@ -48,32 +55,41 @@ export function useTimer(
     }, [isRunning, onEnd, timeRemaining]);
 
     const start = useCallback(() => setIsRunning(true), []);
-    const pause = useCallback(() => setIsRunning(false), []);
+
+    // Imperative controls return the new remaining value so callers can keep
+    // derived state in sync without reading a stale render snapshot.
+    const pause = useCallback(() => {
+        setIsRunning(false);
+        return timeRef.current;
+    }, []);
 
     const addMinute = useCallback(() => {
-        setTimeRemaining(t => {
-            const newT = Math.min(t + 60, MAX_SECONDS);
-            if (isRunning && endTimeRef.current) {
-                endTimeRef.current = Date.now() + newT * 1000;
-            }
-            return newT;
-        });
+        const newT = Math.min(timeRef.current + 60, MAX_SECONDS);
+        timeRef.current = newT;
+        setTimeRemaining(newT);
+        if (isRunning && endTimeRef.current) {
+            endTimeRef.current = Date.now() + newT * 1000;
+        }
+        return newT;
     }, [isRunning]);
 
     const subtractMinute = useCallback(() => {
-        setTimeRemaining(t => {
-            const newT = Math.max(t - 60, 0);
-            if (isRunning && endTimeRef.current) {
-                endTimeRef.current = Date.now() + newT * 1000;
-            }
-            return newT;
-        });
+        const newT = Math.max(timeRef.current - 60, 0);
+        timeRef.current = newT;
+        setTimeRemaining(newT);
+        if (isRunning && endTimeRef.current) {
+            endTimeRef.current = Date.now() + newT * 1000;
+        }
+        return newT;
     }, [isRunning]);
 
     const reset = useCallback((dur: number) => {
+        const next = Math.min(dur, MAX_SECONDS);
+        timeRef.current = next;
         setIsRunning(false);
         endTimeRef.current = null;
-        setTimeRemaining(Math.min(dur, MAX_SECONDS));
+        setTimeRemaining(next);
+        return next;
     }, []);
 
     return { timeRemaining, isRunning, start, pause, addMinute, subtractMinute, reset };
