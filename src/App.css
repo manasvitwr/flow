@@ -90,7 +90,9 @@ body {
 
 .main-layout {
   display: grid;
-  grid-template-columns: 1fr 150px;
+  /* The timeline gets its own proportional column so labels never crowd
+     against the viewport edge while the timer keeps the remaining space. */
+  grid-template-columns: minmax(0, 1fr) clamp(180px, 18vw, 230px);
   align-items: center;
   width: 100%;
   height: calc(100vh - 80px);
@@ -326,16 +328,37 @@ body {
 .bookmark-icons-row {
   display: flex;
   flex-direction: row;
-  gap: 1.2rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
   position: absolute;
-  left: 243px;
-  top: 2.7rem;
+  top: 100%;
+  left: 0;
+  margin-top: 0.5rem;
   background: #353535;
   border-radius: 8px;
   box-shadow: 0 2px 12px #000a;
-  padding: 0.5rem 1rem;
-  z-index: 10;
+  padding: 0.5rem 0.75rem;
+  z-index: 20;
+  max-width: min(420px, calc(100vw - 2rem));
   animation: fadeIn 0.2s;
+}
+
+.bookmark-close {
+  background: none;
+  border: none;
+  color: #bbb;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  margin-left: auto;
+  border-radius: 6px;
+}
+
+.bookmark-close:hover {
+  color: #fff;
+  background: #4a4a4a;
 }
 
 @keyframes fadeIn {
@@ -379,6 +402,7 @@ body {
 
 .timeline-outer {
   width: 100%;
+  max-width: 300px;
   height: 100%;
   display: flex;
   flex-direction: column;
@@ -390,17 +414,18 @@ body {
 
 
 .timeline-tick {
+  /* Zero-width anchor at the track center keeps every label in one
+     right-aligned column regardless of the sidebar width. */
   position: absolute;
-  right: -8px;
-  width: 7px;
-  height: 2px;
-  background: #aaaaaa00;
-  border-radius: 2px;
+  left: 50%;
+  width: 0;
+  height: 0;
 }
 
 .timeline-hour {
   position: absolute;
-  right: calc(100% + 12px);
+  right: 26px;
+  top: 0;
   color: #ffffff;
   font-size: 0.85rem;
   font-weight: 400;
@@ -411,9 +436,10 @@ body {
 
 .timeline-bookmark {
   position: absolute;
-  right: -30px;
-  width: 48px;
-  height: 48px;
+  left: 50%;
+  width: 44px;
+  height: 44px;
+  transform: translate(-50%, -50%);
   border-radius: 50%;
   background: #242424;
   object-fit: cover;
@@ -435,7 +461,7 @@ body {
 .timeline-bookmark[title]::after {
   content: attr(title);
   position: absolute;
-  left: 110%;
+  right: calc(100% + 10px);
   top: 50%;
   transform: translateY(-50%);
   background: #c9c9c9c3;
@@ -475,13 +501,15 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  width: 36px;
+  height: 36px;
+  box-sizing: border-box;
   background: transparent;
   color: #dadada;
-
+  border: 1px solid transparent;
   border-radius: 6px;
-  padding: 7px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
 
 .tamagotchi-toggle svg {
@@ -500,23 +528,171 @@ body {
 }
 
 
+.timer-toolbar {
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 0.5rem;
+  gap: 0.5rem;
+  position: relative;
+}
+
+.focus-time-display {
+  font-weight: 600;
+  font-size: 1.1rem;
+  color: #fff;
+  margin-right: 1.5rem;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.bookmark-options {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
 .bookmark-options-btn {
   justify-self: start;
+  height: 36px;
+  box-sizing: border-box;
   background: #11111163;
   color: #ffffff;
   border: 1px solid #b2b2b2;
   border-radius: 6px;
-  font-size: 1.1rem;
-  font-weight: 700;
-  padding: 0.4rem 1.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 0 0.9rem;
   display: flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.4rem;
   cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
 }
 
 .bookmark-options-btn:hover {
   background: #565656;
+}
+
+/* ── Settings ── */
+.settings {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.settings-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  box-sizing: border-box;
+  background: #11111163;
+  color: #ffffff;
+  border: 1px solid #b2b2b2;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.settings-btn:hover,
+.settings-btn.active {
+  background: #565656;
+}
+
+.settings-popover {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  z-index: 30;
+  width: min(260px, calc(100vw - 2rem));
+  padding: 0.85rem 1rem 1rem;
+  background: #353535;
+  border: 1px solid #4a4a4a;
+  border-radius: 8px;
+  box-shadow: 0 2px 12px #000a;
+  animation: fadeIn 0.2s;
+}
+
+.settings-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.settings-header h3 {
+  margin: 0;
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.settings-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: #bbb;
+  cursor: pointer;
+}
+
+.settings-close:hover {
+  color: #fff;
+  background: #4a4a4a;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.settings-field label {
+  color: #c9c9c9;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+.settings-field select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.45rem 0.55rem;
+  background: #222;
+  color: #fff;
+  border: 1px solid #666;
+  border-radius: 6px;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.settings-field select:focus-visible,
+.settings-btn:focus-visible,
+.settings-close:focus-visible,
+.bookmark-options-btn:focus-visible,
+.bookmark-icon-btn:focus-visible,
+.bookmark-close:focus-visible,
+.tamagotchi-toggle:focus-visible,
+.timer-start:focus-visible,
+.timer-arrow:focus-visible,
+.timer-plus:focus-visible,
+.timer-minus:focus-visible,
+.fullscreen-btn:focus-visible,
+.avatar:focus-visible,
+.manage-tasks:focus-visible,
+.task-label-pill:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 
@@ -594,10 +770,11 @@ body {
 }
 
 .timeline-sidebar {
-  width: 150px;
-  min-width: 150px;
-  max-width: 150px;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
   height: 80vh;
+  padding: 0 1.25rem;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -630,28 +807,25 @@ body {
 
 .timeline-bar {
   position: relative;
-  width: 10px;
-  height: 100%;
-  min-height: 580px;
-  max-height: 520px;
+  width: 12px;
+  flex: 1;
+  min-height: 300px;
+  max-height: none;
   background: rgba(132, 132, 132, 0.236);
   border: 1px solid #c6c6c6ed;
   margin: 0 auto;
-  border-radius: 5px;
+  border-radius: 6px;
   visibility: visible;
-
 }
 
 .timeline-avatar {
+  /* Centering with a transform keeps the avatar exactly over the track
+     even as the track width changes. */
   position: absolute;
-  right: -9px;
-  width: 21px;
-  height: 21px;
-  border-radius: 50%;
-  border: 2px solid #ffffff;
-  background: #ffffff;
-  object-fit: cover;
-  box-shadow: 0 2px 8px #0007;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 42px;
+  height: 42px;
   z-index: 1;
   display: flex;
   align-items: center;
@@ -660,7 +834,7 @@ body {
 
 .timeline-you {
   position: absolute;
-  left: -50px;
+  left: calc(100% + 8px);
   color: #fff;
   font-size: 1rem;
   font-weight: 700;
@@ -671,6 +845,66 @@ body {
   text-shadow: 0 2px 8px #000a;
 }
 
+.avatar {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  background: #fff;
+  box-shadow: 0 2px 8px #0007;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #fff;
+}
+
+.avatar-input {
+  display: none;
+}
+
+.avatar-remove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: #222;
+  color: #fff;
+  border: 1px solid #fff;
+  font-size: 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.avatar-error {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 180px;
+  background: #222;
+  color: #fff;
+  border: 1px solid #555;
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.75rem;
+  text-align: center;
+  z-index: 30;
+}
 
 .task-manager-modal-window {
   position: fixed;
@@ -740,27 +974,230 @@ body {
   font-family: 'Inter', sans-serif;
 }
 
-/* ── Landscape-only enforcement ── */
+/* ── Confirm dialog ── */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+  z-index: 10010;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.dialog {
+  background: linear-gradient(180deg, #1c1c1c 0%, #0f0f0f 100%);
+  border: 1px solid #444;
+  border-radius: 14px;
+  box-shadow: 0 8px 32px #000a;
+  width: min(420px, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1.25rem 1.5rem;
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+}
+
+.dialog-title {
+  margin: 0 0 0.6rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.dialog-body {
+  color: #ccc;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin-bottom: 1.25rem;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.dialog-btn {
+  border-radius: 8px;
+  padding: 0.5rem 1.1rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.95rem;
+}
+
+.dialog-cancel {
+  background: #2a2a2a;
+  color: #fff;
+  border: 1px solid #555;
+}
+
+.dialog-confirm {
+  background: #fff;
+  color: #000;
+  border: 1px solid #fff;
+}
+
+.dialog-confirm:hover {
+  background: #e6e6e6;
+}
+
+/* ── Time picker modal ── */
+.time-selector-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+  z-index: 10005;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.time-selector-modal {
+  position: relative;
+  background: #1a1a1a;
+  border: 1px solid #444;
+  border-radius: 12px;
+  box-shadow: 0 8px 32px #000a;
+  width: min(360px, 100%);
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 1rem;
+}
+
+.time-selector-modal .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.time-selector-modal h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+}
+
+.time-selector-modal .close-btn {
+  background: none;
+  border: none;
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.time-selector-modal .button-row {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  justify-content: flex-end;
+}
+
+.time-selector-modal .button {
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+  border: 1px solid #aaa;
+  background: #222;
+  color: #fff;
+  cursor: pointer;
+  font-family: 'Inter', sans-serif;
+  font-weight: 600;
+}
+
+.time-selector-modal .button.cancel {
+  background: #444;
+}
+
+#clock {
+  width: 100%;
+  max-width: 300px;
+  margin: 0 auto;
+}
+
+/* ── Responsive ── */
+
+/* Narrow screens (portrait phones/tablets): stack the timeline below the
+   timer instead of squeezing the sidebar beside it. Allow vertical scrolling
+   rather than forcing a fixed viewport height. */
 @media screen and (orientation: portrait) and (max-width: 900px) {
-  #root {
-    display: none !important;
+  .main-layout {
+    grid-template-columns: 1fr;
+    height: auto;
+    min-height: 0;
+    align-items: start;
   }
 
-  body::after {
-    content: 'Flow Timer is designed for landscape.\APlease rotate your device.';
-    white-space: pre;
-    position: fixed;
-    inset: 0;
-    background: #000;
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    font-family: 'Inter', sans-serif;
-    font-size: 1.1rem;
-    line-height: 1.6;
-    padding: 2rem;
-    z-index: 99999;
+  .timer-panel {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .timer-card {
+    height: auto;
+    min-height: 320px;
+    max-height: none;
+  }
+
+  .timeline-sidebar {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    height: auto;
+  }
+
+  .timeline-bar {
+    height: 340px;
+    min-height: 340px;
+    max-height: none;
+  }
+}
+
+/* Short landscape viewports (phones held sideways): keep the side-by-side
+   layout but shrink fixed heights so the timer fits without overflow. */
+@media screen and (orientation: landscape) and (max-height: 520px) {
+  .navbar {
+    height: 56px;
+  }
+
+  .main-layout {
+    height: calc(100vh - 56px);
+    min-height: 0;
+    /* Give the timer priority on short landscape screens while keeping the
+       timeline intact. */
+    grid-template-columns: minmax(0, 1fr) 160px;
+  }
+
+  .timer-panel {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .timer-card {
+    height: auto;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .timeline-sidebar {
+    height: calc(100vh - 56px);
+    padding: 0 0.75rem;
+  }
+
+  .timeline-bar {
+    min-height: 0;
+    max-height: none;
+  }
+
+  .digit,
+  .d-colon {
+    font-size: clamp(3rem, 16cqi, 8rem);
   }
 }

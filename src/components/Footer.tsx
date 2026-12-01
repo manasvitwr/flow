@@ -19,14 +19,16 @@ interface FooterProps {
 }
 
 const styles = {
-  appFooter: (isMobile: boolean, _isTamagotchi: boolean): React.CSSProperties => ({
+  appFooter: (isMobile: boolean): React.CSSProperties => ({
     width: '100%',
     display: 'flex',
-    flexDirection: (isMobile ? 'column' : 'row') as any,
+    flexDirection: isMobile ? 'column' : 'row',
     justifyContent: 'space-between',
     alignItems: isMobile ? 'center' : 'flex-end',
-    padding: isMobile ? '2rem 4vw 60px 4vw' : '0 2vw 0px 2vw',
-    background: 'linear-gradient(180deg, rgba(0,0,0,0.015) 0%, #000000 30%, #000 100%)',
+    padding: isMobile ? '1.75rem 4vw 1.5rem 4vw' : '0 2vw 0px 2vw',
+    // Charcoal instead of solid black keeps the footer continuous with the
+    // workspace while leaving the page gradient itself untouched.
+    background: 'linear-gradient(180deg, #121212 0%, #1a1a1a 100%)',
     pointerEvents: 'none',
     position: 'relative',
     boxSizing: 'border-box',
@@ -43,8 +45,8 @@ const styles = {
     fontWeight: 400,
     fontSize: isMobile ? 'clamp(36px, 10vw, 64px)' : 'clamp(56px, 7vw, 90px)',
     letterSpacing: '-0.04em',
-    opacity: 0.5,
-    background: 'linear-gradient(90deg, #686868aa, #1a1a1a)',
+    opacity: 0.72,
+    background: 'linear-gradient(90deg, #bdbdbd, #5c5c5c)',
     WebkitBackgroundClip: 'text',
     WebkitTextFillColor: 'transparent',
     textShadow: 'none',
@@ -56,12 +58,12 @@ const styles = {
     fontWeight: 400,
     fontSize: isMobile ? 'clamp(28px, 6vw, 48px)' : 'clamp(40px, 5vw, 66px)',
     letterSpacing: '-0.04em',
-    opacity: 0.5,
-    background: 'linear-gradient(90deg, #5a5a5ab7, #ffffffb7)',
+    opacity: 0.75,
+    background: 'linear-gradient(90deg, #8f8f8f, #f8f8f8)',
     WebkitBackgroundClip: 'text',
     WebkitTextFillColor: 'transparent',
     textShadow: 'none',
-    marginBottom: isMobile ? '30px' : '70px',
+    marginBottom: isMobile ? '1.25rem' : '2rem',
     whiteSpace: 'normal',
     lineHeight: 1.1,
     textAlign: 'left',
@@ -72,31 +74,30 @@ const styles = {
     fontWeight: 500,
     fontSize: isMobile ? '16px' : '20px',
     letterSpacing: '-0.03em',
-    opacity: 0.5,
-    background: 'linear-gradient(0deg, #d0d0d0, #2a2a2a)',
+    opacity: 0.8,
+    background: 'linear-gradient(0deg, #e8e8e8, #6f6f6f)',
     WebkitBackgroundClip: 'text',
     WebkitTextFillColor: 'transparent',
     marginTop: '-0.75rem',
-    marginBottom: isMobile ? '30px' : '70px',
+    marginBottom: isMobile ? '1.25rem' : '2rem',
   }),
   center: (isMobile: boolean): React.CSSProperties => ({
     alignItems: 'center',
     justifyContent: 'center',
     display: 'flex',
-    flexDirection: 'column' as any,
+    flexDirection: 'column',
     gap: '24px',
     pointerEvents: 'auto',
-    marginTop: isMobile ? '2rem' : '6rem',
-    marginBottom: isMobile ? '2rem' : '6rem',
+    marginTop: isMobile ? '1.25rem' : '2.5rem',
+    marginBottom: isMobile ? '1.25rem' : '2.5rem',
     textAlign: 'center',
     flexShrink: 0,
   }),
-  iconsWrapper: (_isMobile: boolean): React.CSSProperties => ({
+  iconsWrapper: (): React.CSSProperties => ({
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
-    gap: '40px',
-    marginBottom: '-25px',
+    gap: '24px',
   }),
   madeBy: (isTamagotchi: boolean): React.CSSProperties => ({
     fontFamily: isTamagotchi ? 'Minecraftia, monospace' : 'Inter, SF Pro, Helvetica Neue, Arial, sans-serif',
@@ -117,14 +118,14 @@ const styles = {
     verticalAlign: 'middle',
     margin: '0 4px',
     filter: 'drop-shadow(0 0 4px rgba(255,255,255,0.5))',
-  },
+  } as React.CSSProperties,
   icons: {
     display: 'flex',
-    flexDirection: 'row' as any,
+    flexDirection: 'row',
     gap: '24px',
     justifyContent: 'center',
     alignItems: 'center',
-  },
+  } as React.CSSProperties,
   iconLink: {
     display: 'flex',
     alignItems: 'center',
@@ -137,20 +138,20 @@ const styles = {
     borderRadius: '50%',
     textDecoration: 'none',
     outline: 'none',
-  },
+  } as React.CSSProperties,
 };
 
 const Footer: React.FC<FooterProps> = ({ isTamagotchiMode = false }) => {
   const isMobile = useMediaQuery('(max-width: 700px)');
 
   return (
-    <footer style={styles.appFooter(isMobile, isTamagotchiMode)}>
+    <footer style={styles.appFooter(isMobile)}>
       <div style={styles.section('left', isMobile)}>
-        <div style={styles.title(isMobile)}>Flow Timer.</div>
+        <div style={styles.title(isMobile)}>Flow Timer</div>
         <div style={styles.copyright(isMobile)}>©2025</div>
       </div>
       <div style={styles.center(isMobile)}>
-        <div style={styles.iconsWrapper(isMobile)}>
+        <div style={styles.iconsWrapper()}>
           <div style={styles.madeBy(isTamagotchiMode)}>
             Made with{' '}
             {isTamagotchiMode ? (
@@ -184,7 +185,7 @@ const Footer: React.FC<FooterProps> = ({ isTamagotchiMode = false }) => {
       </div>
       <div style={{ overflow: 'hidden', display: 'flex', alignItems: 'flex-end' }}>
         <div style={styles.tagline(isMobile)}>
-          built for<br />timeblocking.
+          built for<br />timeblocking
         </div>
       </div>
     </footer>
