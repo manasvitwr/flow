@@ -4,7 +4,7 @@ import { formatHourLabel, offsetHour } from "../utils/timerUtils";
 import type { Bookmark } from "../types";
 
 const ICONS = {
-  coffee: <Coffee size={20} />, gym: <Dumbbell size={20} />, sleep: <Moon size={20} />, wake: <Sun size={20} />
+  coffee: <Coffee size={14} />, gym: <Dumbbell size={14} />, sleep: <Moon size={14} />, wake: <Sun size={14} />
 };
 
 interface TimelineProps {
