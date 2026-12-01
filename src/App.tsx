@@ -18,53 +18,14 @@ import {
 } from './utils/timerUtils';
 import { useTimer } from './hooks/useTimer';
 import { useFocus } from './hooks/useFocus';
+import { parseTasks, parseBookmarks } from './utils/storage';
 import type { Task, Bookmark } from './types';
 
-// Read tasks from localStorage, tolerating missing or malformed data while
-// preserving the existing on-disk format ({ label, duration, startTimestamp? }).
-function loadTasks(): Task[] {
-  const stored = localStorage.getItem(TASKS_KEY);
-  if (!stored) return [{ label: "Enter Task", duration: DEFAULT_DURATION }];
-  try {
-    const parsed = JSON.parse(stored);
-    if (!Array.isArray(parsed)) return [{ label: "Enter Task", duration: DEFAULT_DURATION }];
-    const normalized = parsed
-      .filter((t) => t && typeof t === 'object')
-      .map((t) => ({
-        label: typeof t.label === 'string' && t.label ? t.label : 'Task',
-        duration: Number.isFinite(Number(t.duration)) && Number(t.duration) > 0 ? Number(t.duration) : DEFAULT_DURATION,
-        ...(Number.isFinite(Number(t.startTimestamp)) ? { startTimestamp: Number(t.startTimestamp) } : {}),
-        ...(t.completed === true ? { completed: true } : {}),
-      }));
-    return normalized.length > 0 ? normalized : [{ label: "Enter Task", duration: DEFAULT_DURATION }];
-  } catch {
-    return [{ label: "Enter Task", duration: DEFAULT_DURATION }];
-  }
-}
-
-function loadBookmarks(): Bookmark[] {
-  const stored = localStorage.getItem(BOOKMARKS_KEY);
-  if (!stored) return [];
-  try {
-    const parsed = JSON.parse(stored);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter((b) => b && typeof b === 'object' && Number.isFinite(Number(b.hour)))
-      .map((b) => ({
-        type: typeof b.type === 'string' ? b.type : '',
-        hour: Number(b.hour),
-        label: typeof b.label === 'string' ? b.label : String(b.type ?? ''),
-      }));
-  } catch {
-    return [];
-  }
-}
-
 export default function App() {
-  const [tasks, setTasks] = useState<Task[]>(() => loadTasks());
+  const [tasks, setTasks] = useState<Task[]>(() => parseTasks(localStorage.getItem(TASKS_KEY)));
   const [currentTaskIndex, setCurrentTaskIndex] = useState(0);
   const [showTaskManager, setShowTaskManager] = useState(false);
-  const [bookmarks, setBookmarks] = useState<Bookmark[]>(() => loadBookmarks());
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>(() => parseBookmarks(localStorage.getItem(BOOKMARKS_KEY)));
   const [isTamagotchiMode] = useState(false);
   const [isSoundEnabled] = useState(true);
 
@@ -139,27 +100,19 @@ export default function App() {
     reset: _reset
   } = useTimer(tasks[currentTaskIndex]?.duration || DEFAULT_DURATION, currentTaskIndex, handleTaskEnd);
 
-  // Sync remaining time back into the task so the task list stays current
-  const syncTaskDuration = useCallback((newTime: number) => {
-    setTasks((prev: Task[]) => {
-      const updated = [...prev];
-      if (updated[currentTaskIndex]) {
-        updated[currentTaskIndex] = { ...updated[currentTaskIndex], duration: newTime };
-      }
-      return updated;
-    });
-  }, [currentTaskIndex]);
-
+  // The task holds the *configured* duration while the timer owns remaining
+  // time. Pause / + / - only affect the timer and never shrink the stored
+  // task duration, so Reset and task edits always use the true configured value.
   const handleStart = () => {
     startSession();
     _start();
   };
   const handlePause = () => {
     commitElapsed();
-    syncTaskDuration(_pause());
+    _pause();
   };
-  const handleAddMinute = () => { syncTaskDuration(_addMinute()); };
-  const handleSubtractMinute = () => { syncTaskDuration(_subtractMinute()); };
+  const handleAddMinute = () => { _addMinute(); };
+  const handleSubtractMinute = () => { _subtractMinute(); };
 
   // Reset the current timer back to its configured duration. Accumulated focus
   // is preserved; only the in-progress (uncommitted) session elapsed is dropped,
@@ -253,6 +206,12 @@ export default function App() {
       }
       return updated;
     });
+    // Editing the current task's duration reconfigures the timer from the new
+    // configured value (committing any elapsed session first so focus is kept).
+    if (index === currentTaskIndex && updates.duration != null) {
+      commitElapsed();
+      _reset(updates.duration);
+    }
   };
 
   const minutes = String(Math.floor(timeRemaining / 60)).padStart(2, "0");
