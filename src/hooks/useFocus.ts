@@ -42,6 +42,9 @@ export function useFocus(dayStart: number, intervalHours: number) {
     );
     const [history, setHistory] = useState<FocusPeriod[]>(() => loadHistory());
     const sessionStartRef = useRef<number | null>(null);
+    // Mirror of `committed` read synchronously so roll-over can archive the
+    // exact latest total without relying on a stale render closure.
+    const committedRef = useRef<number>(0);
 
     // Track previous settings so a settings change re-anchors the period without
     // triggering a natural roll-over that would erase progress.
@@ -81,11 +84,16 @@ export function useFocus(dayStart: number, intervalHours: number) {
             storedPeriod = currentPeriod;
         }
 
+        committedRef.current = seconds;
         setCommitted(seconds);
         setPeriodStart(storedPeriod);
         sessionStartRef.current = null;
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    useEffect(() => {
+        committedRef.current = committed;
+    }, [committed]);
 
     useEffect(() => {
         localStorage.setItem(FOCUS_SECONDS_KEY, String(committed));
@@ -109,25 +117,33 @@ export function useFocus(dayStart: number, intervalHours: number) {
             prevSettings.dayStart !== dayStart || prevSettings.intervalHours !== intervalHours;
         settingsRef.current = { dayStart, intervalHours };
 
-        setPeriodStart((prev) => {
-            if (settingsChanged) {
-                // Preserve accumulated progress; just re-anchor to the new boundary.
-                return computePeriodStart(Date.now(), dayStart, intervalHours);
+        if (settingsChanged) {
+            // Preserve accumulated progress; just re-anchor to the new boundary.
+            setPeriodStart(computePeriodStart(Date.now(), dayStart, intervalHours));
+            return;
+        }
+
+        // Natural period roll-over. Archive the previous period's total exactly
+        // once (including any active-session elapsed up to the boundary), then
+        // split a live session so pre-boundary time is never credited twice.
+        if (periodStart < currentPeriod) {
+            const elapsedBefore =
+                sessionStartRef.current != null
+                    ? Math.max(0, Math.round((currentPeriod - sessionStartRef.current) / 1000))
+                    : 0;
+            const oldTotal = committedRef.current + elapsedBefore;
+            if (oldTotal > 0) {
+                setHistory((h) => [...h, { periodStart, seconds: oldTotal }].slice(-30));
             }
-            if (prev < currentPeriod) {
-                setHistory((h) => {
-                    const next = committed > 0 ? [...h, { periodStart: prev, seconds: committed }] : h;
-                    return next.slice(-30);
-                });
-                setCommitted(0);
-                return currentPeriod;
+            committedRef.current = 0;
+            setCommitted(0);
+            setPeriodStart(currentPeriod);
+            if (sessionStartRef.current != null) {
+                sessionStartRef.current = currentPeriod;
+                localStorage.setItem(SESSION_START_KEY, String(currentPeriod));
             }
-            return prev;
-        });
-        // `committed` is read from the latest render closure at the moment the
-        // boundary is crossed; state updaters ensure it is applied consistently.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [currentPeriod, dayStart, intervalHours]);
+        }
+    }, [currentPeriod, dayStart, intervalHours, periodStart]);
 
     const startSession = useCallback(() => {
         sessionStartRef.current = Date.now();
@@ -140,7 +156,10 @@ export function useFocus(dayStart: number, intervalHours: number) {
         const elapsed = Math.max(0, Math.round((Date.now() - start) / 1000));
         sessionStartRef.current = null;
         localStorage.removeItem(SESSION_START_KEY);
-        if (elapsed > 0) setCommitted((s) => s + elapsed);
+        if (elapsed > 0) {
+            committedRef.current += elapsed;
+            setCommitted((s) => s + elapsed);
+        }
     }, []);
 
     const discardElapsed = useCallback(() => {
@@ -150,6 +169,7 @@ export function useFocus(dayStart: number, intervalHours: number) {
 
     const resetFocus = useCallback(() => {
         discardElapsed();
+        committedRef.current = 0;
         setCommitted(0);
         setPeriodStart(computePeriodStart(Date.now(), dayStart, intervalHours));
     }, [dayStart, intervalHours, discardElapsed]);
