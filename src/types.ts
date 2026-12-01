@@ -3,6 +3,7 @@ export interface Task {
   label: string;
   duration: number;
   startTimestamp?: number;
+  completed?: boolean;
 }
 
 export interface Bookmark {

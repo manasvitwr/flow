@@ -11,14 +11,64 @@ export const TASKS_KEY = 'tasks';
 export const BOOKMARKS_KEY = 'bookmarks';
 export const DAY_START_KEY = 'dayStartHour';
 
+// Accumulated focus persistence. `focusSeconds` is the committed total for the
+// current period, `focusPeriodStart` marks the boundary it belongs to, and
+// `focusSessionStart` records an in-progress (uncommitted) session so a refresh
+// can recover elapsed time instead of losing it.
+export const FOCUS_SECONDS_KEY = 'focusSeconds';
+export const FOCUS_PERIOD_KEY = 'focusPeriodStart';
+export const SESSION_START_KEY = 'focusSessionStart';
+export const FOCUS_HISTORY_KEY = 'focusHistory';
+export const FOCUS_INTERVAL_KEY = 'focusResetIntervalHours';
+export const FOCUS_GOAL_KEY = 'focusGoalSeconds';
+
 export const DEFAULT_DURATION = 45 * 60;
 export const MAX_SECONDS = 59 * 60;
 export const DEFAULT_DAY_START = 0;
+export const DEFAULT_INTERVAL_HOURS = 24;
+export const DEFAULT_GOAL_SECONDS = 4 * 3600;
 
 export function formatFocusTime(totalSeconds: number): string {
-    const h = Math.floor(totalSeconds / 3600);
-    const m = Math.floor((totalSeconds % 3600) / 60);
-    return `${h > 0 ? `${h}h ` : ''}${m}m`;
+    const s = Math.floor(totalSeconds);
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    if (h > 0) return `${h}h ${m}m`;
+    if (m > 0) return `${m}m`;
+    return `${sec}s`;
+}
+
+// A focus period starts at the configured local "start of day" hour and spans
+// `intervalHours` (24 or 48). Boundaries are anchored to the calendar day so a
+// 48-hour period covers two consecutive 24-hour cycles starting on an even day.
+export function computePeriodStart(nowMs: number, dayStartHour: number, intervalHours: number): number {
+    const dayStart = Math.max(0, Math.min(23, Math.floor(dayStartHour)));
+    const interval = intervalHours === 48 ? 48 : 24;
+    const now = new Date(nowMs);
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), dayStart, 0, 0, 0).getTime();
+    let start = nowMs < todayStart ? todayStart - 86400000 : todayStart;
+    if (interval === 48) {
+        const dayNum = Math.floor(Date.UTC(
+            new Date(start).getFullYear(),
+            new Date(start).getMonth(),
+            new Date(start).getDate()
+        ) / 86400000);
+        if (dayNum % 2 !== 0) start -= 86400000;
+    }
+    return start;
+}
+
+// Validate a persisted reset interval; anything unexpected falls back to 24h.
+export function parseResetInterval(raw: string | null | undefined): number {
+    const n = Number(raw);
+    return n === 48 ? 48 : 24;
+}
+
+// Validate a persisted daily goal (seconds). Non-positive/invalid -> default.
+export function parseGoalSeconds(raw: string | null | undefined): number {
+    const n = Number(raw);
+    if (!Number.isFinite(n) || n <= 0) return DEFAULT_GOAL_SECONDS;
+    return Math.min(Math.floor(n), 24 * 3600);
 }
 
 // Parse a "HH:MM" time string into a decimal hour (0–24, where 24 is only

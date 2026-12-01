@@ -202,12 +202,13 @@ export default function TaskManager({ tasks, onAdd, onDelete, onEdit, onReorder,
                           flex: 1,
                           fontFamily: "Inter, sans-serif",
                           fontSize: 16,
-                          color: "#fff",
+                          color: task.completed ? "#888" : "#fff",
                           marginLeft: 15,
                           padding: 10,
+                          textDecoration: task.completed ? "line-through" : "none",
                         }}
                       >
-                        {task.label}
+                        {task.completed ? "✓ " : ""}{task.label}
                       </span>
                       <span
                         style={{

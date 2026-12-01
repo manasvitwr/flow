@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getTodayKey, FOCUS_KEY, formatFocusTime, timeStringToHour, offsetHour, parseDayStart, parseTaskMinutes, formatHourLabel } from './src/utils/timerUtils.ts';
+import { getTodayKey, FOCUS_KEY, formatFocusTime, timeStringToHour, offsetHour, parseDayStart, parseTaskMinutes, formatHourLabel, computePeriodStart, parseResetInterval, parseGoalSeconds, DEFAULT_GOAL_SECONDS } from './src/utils/timerUtils.ts';
 
 test('getTodayKey uses the local calendar day', () => {
   const local = new Date(2026, 0, 15, 0, 30, 0);
@@ -8,8 +8,9 @@ test('getTodayKey uses the local calendar day', () => {
   assert.equal(FOCUS_KEY(local), 'focusTime-2026-01-15');
 });
 
-test('formatFocusTime formats seconds into h/m', () => {
-  assert.equal(formatFocusTime(0), '0m');
+test('formatFocusTime formats seconds into h/m/s', () => {
+  assert.equal(formatFocusTime(0), '0s');
+  assert.equal(formatFocusTime(20), '20s');
   assert.equal(formatFocusTime(60), '1m');
   assert.equal(formatFocusTime(90), '1m');
   assert.equal(formatFocusTime(3600), '1h 0m');
@@ -64,6 +65,39 @@ test('parseDayStart validates and clamps persisted values', () => {
   assert.equal(parseDayStart('-1'), 0);
   assert.equal(parseDayStart('abc'), 0);
   assert.equal(parseDayStart('6.9'), 6);
+});
+
+test('computePeriodStart anchors 24h periods to local start-of-day', () => {
+  const day0 = new Date(2026, 0, 15, 0, 0, 0).getTime();
+  assert.equal(computePeriodStart(new Date(2026, 0, 15, 12, 0, 0).getTime(), 0, 24), day0);
+  assert.equal(computePeriodStart(new Date(2026, 0, 15, 23, 59, 0).getTime(), 0, 24), day0);
+  // Before today's start-of-day, the period belongs to yesterday.
+  assert.equal(computePeriodStart(new Date(2026, 0, 15, 6, 0, 0).getTime(), 12, 24), new Date(2026, 0, 14, 12, 0, 0).getTime());
+});
+
+test('computePeriodStart spans two days for a 48h period', () => {
+  const p = computePeriodStart(new Date(2026, 0, 15, 12, 0, 0).getTime(), 0, 48);
+  const day0 = new Date(2026, 0, 15, 0, 0, 0).getTime();
+  // The boundary is aligned to either today or yesterday (even-day anchor).
+  assert.ok(p === day0 || p === day0 - 86400000);
+  // One day later still belongs to the same 2-day period.
+  assert.equal(computePeriodStart(p + 86400000, 0, 48), p);
+  // Two days later a new period begins.
+  assert.equal(computePeriodStart(p + 86400000 * 2, 0, 48), p + 86400000 * 2);
+});
+
+test('parseResetInterval defaults invalid values to 24', () => {
+  assert.equal(parseResetInterval(null), 24);
+  assert.equal(parseResetInterval('48'), 48);
+  assert.equal(parseResetInterval('abc'), 24);
+  assert.equal(parseResetInterval('24'), 24);
+});
+
+test('parseGoalSeconds validates and defaults the daily goal', () => {
+  assert.equal(parseGoalSeconds(null), DEFAULT_GOAL_SECONDS);
+  assert.equal(parseGoalSeconds('7200'), 7200);
+  assert.equal(parseGoalSeconds('abc'), DEFAULT_GOAL_SECONDS);
+  assert.equal(parseGoalSeconds('-5'), DEFAULT_GOAL_SECONDS);
 });
 
 test('formatHourLabel renders 12-hour labels', () => {
