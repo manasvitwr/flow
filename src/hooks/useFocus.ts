@@ -7,6 +7,7 @@ import {
     FOCUS_SECONDS_KEY,
     MAX_SECONDS,
     SESSION_START_KEY,
+    splitSessionAtBoundary,
 } from '../utils/timerUtils';
 
 export interface FocusPeriod {
@@ -124,23 +125,23 @@ export function useFocus(dayStart: number, intervalHours: number) {
         }
 
         // Natural period roll-over. Archive the previous period's total exactly
-        // once (including any active-session elapsed up to the boundary), then
-        // split a live session so pre-boundary time is never credited twice.
+        // once and split a live session at the boundary so pre-boundary time is
+        // never credited twice.
         if (periodStart < currentPeriod) {
-            const elapsedBefore =
-                sessionStartRef.current != null
-                    ? Math.max(0, Math.round((currentPeriod - sessionStartRef.current) / 1000))
-                    : 0;
-            const oldTotal = committedRef.current + elapsedBefore;
-            if (oldTotal > 0) {
-                setHistory((h) => [...h, { periodStart, seconds: oldTotal }].slice(-30));
+            const { archivedSeconds, newSessionStart } = splitSessionAtBoundary(
+                committedRef.current,
+                sessionStartRef.current,
+                currentPeriod
+            );
+            if (archivedSeconds > 0) {
+                setHistory((h) => [...h, { periodStart, seconds: archivedSeconds }].slice(-30));
             }
             committedRef.current = 0;
             setCommitted(0);
             setPeriodStart(currentPeriod);
-            if (sessionStartRef.current != null) {
-                sessionStartRef.current = currentPeriod;
-                localStorage.setItem(SESSION_START_KEY, String(currentPeriod));
+            if (newSessionStart != null) {
+                sessionStartRef.current = newSessionStart;
+                localStorage.setItem(SESSION_START_KEY, String(newSessionStart));
             }
         }
     }, [currentPeriod, dayStart, intervalHours, periodStart]);

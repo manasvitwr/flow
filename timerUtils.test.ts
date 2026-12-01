@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getTodayKey, FOCUS_KEY, formatFocusTime, timeStringToHour, offsetHour, parseDayStart, parseTaskMinutes, formatHourLabel, computePeriodStart, parseResetInterval, parseGoalSeconds, DEFAULT_GOAL_SECONDS } from './src/utils/timerUtils.ts';
+import { getTodayKey, FOCUS_KEY, formatFocusTime, timeStringToHour, offsetHour, parseDayStart, parseTaskMinutes, formatHourLabel, computePeriodStart, parseResetInterval, parseGoalSeconds, DEFAULT_GOAL_SECONDS, MAX_SECONDS, clampDuration, clampAddMinute, clampSubtractMinute, splitSessionAtBoundary } from './src/utils/timerUtils.ts';
 
 test('getTodayKey uses the local calendar day', () => {
   const local = new Date(2026, 0, 15, 0, 30, 0);
@@ -95,6 +95,27 @@ test('parseResetInterval defaults invalid values to 24', () => {
   assert.equal(parseResetInterval('48'), 48);
   assert.equal(parseResetInterval('abc'), 24);
   assert.equal(parseResetInterval('24'), 24);
+});
+
+test('clampDuration clamps configured durations to the timer cap', () => {
+  assert.equal(clampDuration(999999), MAX_SECONDS);
+  assert.equal(clampDuration(300), 300);
+  assert.equal(clampDuration(MAX_SECONDS), MAX_SECONDS);
+});
+
+test('clampAddMinute and clampSubtractMinute clamp and floor', () => {
+  assert.equal(clampAddMinute(MAX_SECONDS - 30), MAX_SECONDS);
+  assert.equal(clampAddMinute(MAX_SECONDS), MAX_SECONDS);
+  assert.equal(clampAddMinute(100), 160);
+  assert.equal(clampSubtractMinute(30), 0);
+  assert.equal(clampSubtractMinute(0), 0);
+  assert.equal(clampSubtractMinute(120), 60);
+});
+
+test('splitSessionAtBoundary splits elapsed across a period boundary', () => {
+  assert.deepEqual(splitSessionAtBoundary(100, null, 2000), { archivedSeconds: 100, newSessionStart: null });
+  assert.deepEqual(splitSessionAtBoundary(100, 10000, 16000), { archivedSeconds: 106, newSessionStart: 16000 });
+  assert.deepEqual(splitSessionAtBoundary(0, 16000, 16000), { archivedSeconds: 0, newSessionStart: 16000 });
 });
 
 test('parseGoalSeconds validates and defaults the daily goal', () => {

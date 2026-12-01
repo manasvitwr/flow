@@ -95,6 +95,36 @@ export function parseDayStart(raw: string | null | undefined): number {
     return Math.max(0, Math.min(23, Math.floor(n)));
 }
 
+// Clamp a configured duration to the timer cap (59:00).
+export function clampDuration(duration: number): number {
+    return Math.min(duration, MAX_SECONDS);
+}
+
+// Advance remaining time by one minute, clamped to the timer cap.
+export function clampAddMinute(remaining: number): number {
+    return Math.min(remaining + 60, MAX_SECONDS);
+}
+
+// Reduce remaining time by one minute, flooring at zero.
+export function clampSubtractMinute(remaining: number): number {
+    return Math.max(remaining - 60, 0);
+}
+
+// Split an in-progress session at a period boundary. Elapsed time before the
+// boundary belongs to the previous (archived) period; the session resumes from
+// the boundary so the same seconds are never credited to two periods.
+export function splitSessionAtBoundary(
+    committed: number,
+    sessionStart: number | null,
+    boundary: number
+): { archivedSeconds: number; newSessionStart: number | null } {
+    if (sessionStart == null) {
+        return { archivedSeconds: committed, newSessionStart: null };
+    }
+    const elapsedBefore = Math.max(0, Math.round((boundary - sessionStart) / 1000));
+    return { archivedSeconds: committed + elapsedBefore, newSessionStart: boundary };
+}
+
 // Parse a task duration in minutes. Returns null for empty/non-numeric or
 // non-positive input, and clamps valid values to the 59-minute timer cap.
 export function parseTaskMinutes(raw: string | number): number | null {

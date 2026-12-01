@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { MAX_SECONDS } from '../utils/timerUtils';
+import { clampAddMinute, clampDuration, clampSubtractMinute } from '../utils/timerUtils';
 
 export function useTimer(
     initialDuration: number,
     resetKey: number,       // changes only when we want a real reset (e.g. task switch)
     onEnd: () => void
 ) {
-    const initialTime = Math.min(initialDuration, MAX_SECONDS);
+    const initialTime = clampDuration(initialDuration);
     const [timeRemaining, setTimeRemaining] = useState(initialTime);
     const [isRunning, setIsRunning] = useState(false);
     const endTimeRef = useRef<number | null>(null);
@@ -16,7 +16,7 @@ export function useTimer(
 
     // Reset ONLY when resetKey changes, not when duration is synced back from App
     useEffect(() => {
-        const next = Math.min(initialDuration, MAX_SECONDS);
+        const next = clampDuration(initialDuration);
         timeRef.current = next;
         setTimeRemaining(next);
         setIsRunning(false);
@@ -64,7 +64,7 @@ export function useTimer(
     }, []);
 
     const addMinute = useCallback(() => {
-        const newT = Math.min(timeRef.current + 60, MAX_SECONDS);
+        const newT = clampAddMinute(timeRef.current);
         timeRef.current = newT;
         setTimeRemaining(newT);
         if (isRunning && endTimeRef.current) {
@@ -74,7 +74,7 @@ export function useTimer(
     }, [isRunning]);
 
     const subtractMinute = useCallback(() => {
-        const newT = Math.max(timeRef.current - 60, 0);
+        const newT = clampSubtractMinute(timeRef.current);
         timeRef.current = newT;
         setTimeRemaining(newT);
         if (isRunning && endTimeRef.current) {
@@ -84,7 +84,7 @@ export function useTimer(
     }, [isRunning]);
 
     const reset = useCallback((dur: number) => {
-        const next = Math.min(dur, MAX_SECONDS);
+        const next = clampDuration(dur);
         timeRef.current = next;
         setIsRunning(false);
         endTimeRef.current = null;
