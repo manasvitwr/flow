@@ -1,4 +1,11 @@
-export const getTodayKey = (date = new Date()) => date.toISOString().split('T')[0];
+// Use the local calendar day so the stored focus total rolls over at the same
+// midnight the user sees in the timeline, not at UTC midnight.
+export const getTodayKey = (date = new Date()) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+};
 export const FOCUS_KEY = (date = new Date()) => `focusTime-${getTodayKey(date)}`;
 export const TASKS_KEY = 'tasks';
 export const BOOKMARKS_KEY = 'bookmarks';

@@ -1,6 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatFocusTime, timeStringToHour, offsetHour, parseDayStart, formatHourLabel } from './src/utils/timerUtils.ts';
+import { getTodayKey, FOCUS_KEY, formatFocusTime, timeStringToHour, offsetHour, parseDayStart, formatHourLabel } from './src/utils/timerUtils.ts';
+
+test('getTodayKey uses the local calendar day', () => {
+  const local = new Date(2026, 0, 15, 0, 30, 0);
+  assert.equal(getTodayKey(local), '2026-01-15');
+  assert.equal(FOCUS_KEY(local), 'focusTime-2026-01-15');
+});
 
 test('formatFocusTime formats seconds into h/m', () => {
   assert.equal(formatFocusTime(0), '0m');
