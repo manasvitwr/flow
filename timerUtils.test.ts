@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { getTodayKey, FOCUS_KEY, formatFocusTime, timeStringToHour, offsetHour, parseDayStart, formatHourLabel } from './src/utils/timerUtils.ts';
+import { getTodayKey, FOCUS_KEY, formatFocusTime, timeStringToHour, offsetHour, parseDayStart, parseTaskMinutes, formatHourLabel } from './src/utils/timerUtils.ts';
 
 test('getTodayKey uses the local calendar day', () => {
   const local = new Date(2026, 0, 15, 0, 30, 0);
@@ -31,6 +31,15 @@ test('timeStringToHour rejects invalid input', () => {
   assert.equal(timeStringToHour('abc'), null);
   assert.equal(timeStringToHour(''), null);
   assert.equal(timeStringToHour('12:xx'), null);
+});
+
+test('parseTaskMinutes validates and clamps task minutes', () => {
+  assert.equal(parseTaskMinutes(''), null);
+  assert.equal(parseTaskMinutes('abc'), null);
+  assert.equal(parseTaskMinutes('0'), null);
+  assert.equal(parseTaskMinutes('-5'), null);
+  assert.equal(parseTaskMinutes('200'), 59);
+  assert.equal(parseTaskMinutes('45'), 45);
 });
 
 test('offsetHour maps an hour relative to a day start', () => {

@@ -1,4 +1,5 @@
 import React, { useState, useRef } from "react";
+import { parseTaskMinutes } from "../utils/timerUtils";
 
 export default function TaskManager({ tasks, onAdd, onDelete, onEdit, onReorder, onResetSession, onClose }) {
   const [editingIndex, setEditingIndex] = useState(null);
@@ -18,16 +19,16 @@ export default function TaskManager({ tasks, onAdd, onDelete, onEdit, onReorder,
   };
 
   const handleEditSave = (idx) => {
-    const mins = parseInt(editMinutes, 10);
-    if (editName && Number.isFinite(mins) && mins > 0) {
-      onEdit(idx, { label: editName, duration: Math.min(mins, 59) * 60 });
+    const mins = parseTaskMinutes(editMinutes);
+    if (editName && mins !== null) {
+      onEdit(idx, { label: editName, duration: mins * 60 });
       setEditingIndex(null);
     }
   };
 
   const handleAddTask = () => {
-    if (newName && newMinutes) {
-      const mins = Math.min(parseInt(newMinutes), 59);
+    const mins = parseTaskMinutes(newMinutes);
+    if (newName && mins !== null) {
       onAdd({ label: newName, duration: mins * 60 });
       setNewName("");
       setNewMinutes("");

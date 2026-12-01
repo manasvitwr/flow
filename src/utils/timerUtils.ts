@@ -41,6 +41,14 @@ export function parseDayStart(raw: string | null | undefined): number {
     return Math.max(0, Math.min(23, Math.floor(n)));
 }
 
+// Parse a task duration in minutes. Returns null for empty/non-numeric or
+// non-positive input, and clamps valid values to the 59-minute timer cap.
+export function parseTaskMinutes(raw: string | number): number | null {
+    const mins = typeof raw === 'number' ? raw : parseInt(raw, 10);
+    if (!Number.isFinite(mins) || mins <= 0) return null;
+    return Math.min(Math.floor(mins), 59);
+}
+
 // Map an absolute hour (0–24) to its position within a day that begins at
 // `dayStart`. Result is a decimal hour in [0, 24) relative to the day start.
 export function offsetHour(hour: number, dayStart: number): number {
