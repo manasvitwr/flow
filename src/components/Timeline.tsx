@@ -11,7 +11,7 @@ interface TimelineProps {
   bookmarks?: Bookmark[];
   currentHour: number;
   dayStart?: number;
-  onRemoveBookmark?: (index: number) => void;
+  onRemoveBookmark?: (id: string) => void;
 }
 
 export default function Timeline({
@@ -37,20 +37,20 @@ export default function Timeline({
           <span className="timeline-you">You</span>
           <Avatar />
         </div>
-        {bookmarks.map((bm, i) => (
+        {bookmarks.map((bm) => (
           <div
-            key={i}
+            key={bm.id ?? bm.hour}
             className="timeline-bookmark"
             role="button"
             tabIndex={0}
             style={{ top: `${(offsetHour(bm.hour, dayStart) / 24) * 100}%`, cursor: 'pointer' }}
             title={bm.label || bm.type}
             aria-label={`Remove ${bm.label || bm.type} bookmark`}
-            onClick={() => { if (onRemoveBookmark) onRemoveBookmark(i); }}
+            onClick={() => { if (onRemoveBookmark && bm.id) onRemoveBookmark(bm.id); }}
             onKeyDown={(e) => {
-              if ((e.key === 'Enter' || e.key === ' ') && onRemoveBookmark) {
+              if ((e.key === 'Enter' || e.key === ' ') && onRemoveBookmark && bm.id) {
                 e.preventDefault();
-                onRemoveBookmark(i);
+                onRemoveBookmark(bm.id);
               }
             }}
           >

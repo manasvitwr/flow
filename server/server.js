@@ -6,5 +6,5 @@ app.use(express.json());
 
 app.get('/api/ping', (req, res) => res.json({ msg: "pong" }));
 
-const PORT = 3001;
+const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => console.log(`Server started on ${PORT}`));

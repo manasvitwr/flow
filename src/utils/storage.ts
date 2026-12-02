@@ -42,6 +42,7 @@ export function parseBookmarks(stored: string | null): Bookmark[] {
       .map((b) => ({ raw: b, hour: Number(b.hour) }))
       .filter((x) => Number.isFinite(x.hour) && x.hour >= 0 && x.hour <= 24)
       .map((x) => ({
+        id: typeof x.raw.id === 'string' && x.raw.id ? x.raw.id : `bm-${Math.random().toString(36).slice(2, 10)}`,
         type: typeof x.raw.type === 'string' ? x.raw.type : '',
         hour: x.hour,
         label: typeof x.raw.label === 'string' ? x.raw.label : String(x.raw.type ?? ''),

@@ -7,6 +7,7 @@ export interface Task {
 }
 
 export interface Bookmark {
+  id?: string;
   type: string;
   hour: number;
   label: string;

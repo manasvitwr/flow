@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Bookmark, Coffee, Dumbbell, Moon, Sun, X } from "lucide-react";
 import TimeSelectorModal from "./TimeSelectorModal";
-import outputCompressed from '../assets/icons/output_compressed.svg';
 
 const BOOKMARK_ICONS = [
   { type: "coffee", icon: <Coffee size={24} />, label: "Break" },
@@ -10,7 +9,7 @@ const BOOKMARK_ICONS = [
   { type: "wake", icon: <Sun size={24} />, label: "Wake Up" },
 ];
 
-export default function BookmarkOptions({ onAddBookmark, isTamagotchiMode = false }) {
+export default function BookmarkOptions({ onAddBookmark }) {
   const [showOptions, setShowOptions] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [selectedType, setSelectedType] = useState<string | null>(null);
@@ -59,21 +58,7 @@ export default function BookmarkOptions({ onAddBookmark, isTamagotchiMode = fals
       >
         Bookmark Options
         <span className="bookmark-gear">
-          {isTamagotchiMode ? (
-            <img
-              src={outputCompressed}
-              alt="gear"
-              width="35"
-              height="30"
-              style={{
-                marginBottom: '10px',
-                filter: 'drop-shadow(2px 2px 0px rgba(255, 255, 255, 0.32)) drop-shadow(0px -1px 0px rgba(0,0,0,0.5)) drop-shadow(1px 0px 0px rgba(0,0,0,0.5)) drop-shadow(-1px 0px 0px rgba(0,0,0,0.5))',
-                transform: 'scale(1.05)'
-              }}
-            />
-          ) : (
-            <Bookmark size={18} />
-          )}
+          <Bookmark size={18} />
         </span>
       </button>
 
