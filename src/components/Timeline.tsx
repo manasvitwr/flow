@@ -1,17 +1,13 @@
-import { Coffee, Dumbbell, Moon, Sun } from "lucide-react";
 import Avatar from "./Avatar";
 import { formatHourLabel, offsetHour } from "../utils/timerUtils";
+import { getBookmarkIcon } from "../utils/bookmarkIconMap";
 import type { Bookmark } from "../types";
-
-const ICONS = {
-  coffee: <Coffee size={14} />, gym: <Dumbbell size={14} />, sleep: <Moon size={14} />, wake: <Sun size={14} />
-};
 
 interface TimelineProps {
   bookmarks?: Bookmark[];
   currentHour: number;
   dayStart?: number;
-  onRemoveBookmark?: (index: number) => void;
+  onRemoveBookmark?: (id: string) => void;
 }
 
 export default function Timeline({
@@ -37,26 +33,29 @@ export default function Timeline({
           <span className="timeline-you">You</span>
           <Avatar />
         </div>
-        {bookmarks.map((bm, i) => (
-          <div
-            key={i}
-            className="timeline-bookmark"
-            role="button"
-            tabIndex={0}
-            style={{ top: `${(offsetHour(bm.hour, dayStart) / 24) * 100}%`, cursor: 'pointer' }}
-            title={bm.label || bm.type}
-            aria-label={`Remove ${bm.label || bm.type} bookmark`}
-            onClick={() => { if (onRemoveBookmark) onRemoveBookmark(i); }}
-            onKeyDown={(e) => {
-              if ((e.key === 'Enter' || e.key === ' ') && onRemoveBookmark) {
-                e.preventDefault();
-                onRemoveBookmark(i);
-              }
-            }}
-          >
-            {ICONS[bm.type]}
-          </div>
-        ))}
+        {bookmarks.map((bm) => {
+          const Icon = getBookmarkIcon(bm.type);
+          return (
+            <div
+              key={bm.id ?? bm.hour}
+              className="timeline-bookmark"
+              role="button"
+              tabIndex={0}
+              style={{ top: `${(offsetHour(bm.hour, dayStart) / 24) * 100}%`, cursor: 'pointer' }}
+              title={bm.label || bm.type}
+              aria-label={`Remove ${bm.label || bm.type} bookmark`}
+              onClick={() => { if (onRemoveBookmark && bm.id) onRemoveBookmark(bm.id); }}
+              onKeyDown={(e) => {
+                if ((e.key === 'Enter' || e.key === ' ') && onRemoveBookmark && bm.id) {
+                  e.preventDefault();
+                  onRemoveBookmark(bm.id);
+                }
+              }}
+            >
+              <Icon size={14} />
+            </div>
+          );
+        })}
       </div>
     </div>
   );

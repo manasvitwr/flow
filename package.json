@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test timerUtils.test.ts avatarUtils.test.ts storage.test.ts useTimer.test.ts useFocus.test.ts",
+    "test": "node --experimental-strip-types --test timerUtils.test.ts avatarUtils.test.ts storage.test.ts bookmarks.test.ts useTimer.test.ts useFocus.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -28,7 +28,6 @@
     "globals": "^16.4.0",
     "postcss": "^8.5.6",
     "react-test-renderer": "^19.1.1",
-    "tailwindcss": "^3.4.17",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.44.0",
     "vite": "^7.1.7"

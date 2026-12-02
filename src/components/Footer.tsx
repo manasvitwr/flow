@@ -1,5 +1,4 @@
 import React from 'react';
-import tamagotchiHeart from '../assets/icons/heart.svg';
 
 // Responsive hook for media queries
 function useMediaQuery(query: string): boolean {
@@ -14,9 +13,7 @@ function useMediaQuery(query: string): boolean {
   return matches;
 }
 
-interface FooterProps {
-  isTamagotchiMode?: boolean;
-}
+
 
 const styles = {
   appFooter: (isMobile: boolean): React.CSSProperties => ({
@@ -99,26 +96,16 @@ const styles = {
     alignItems: 'center',
     gap: '24px',
   }),
-  madeBy: (isTamagotchi: boolean): React.CSSProperties => ({
-    fontFamily: isTamagotchi ? 'Minecraftia, monospace' : 'Inter, SF Pro, Helvetica Neue, Arial, sans-serif',
-    fontWeight: isTamagotchi ? 400 : 450,
-    fontSize: isTamagotchi ? '24px' : '20px',
+  madeBy: (): React.CSSProperties => ({
+    fontFamily: 'Inter, SF Pro, Helvetica Neue, Arial, sans-serif',
+    fontWeight: 450,
+    fontSize: '20px',
     color: '#e3e2e2',
     textShadow: '0 0 4px rgba(255,255,255,0.3)',
-    letterSpacing: isTamagotchi ? '0.02rem' : '0',
+    letterSpacing: '0',
     filter: 'drop-shadow(0 0 2px #fff3)',
-    WebkitFontSmoothing: isTamagotchi ? 'none' : undefined,
-    MozOsxFontSmoothing: isTamagotchi ? 'grayscale' : undefined,
-    imageRendering: isTamagotchi ? 'pixelated' : undefined,
-    textRendering: isTamagotchi ? 'optimizeSpeed' : undefined,
     whiteSpace: 'nowrap',
   }),
-  heart: {
-    display: 'inline-block',
-    verticalAlign: 'middle',
-    margin: '0 4px',
-    filter: 'drop-shadow(0 0 4px rgba(255,255,255,0.5))',
-  } as React.CSSProperties,
   icons: {
     display: 'flex',
     flexDirection: 'row',
@@ -141,7 +128,7 @@ const styles = {
   } as React.CSSProperties,
 };
 
-const Footer: React.FC<FooterProps> = ({ isTamagotchiMode = false }) => {
+const Footer: React.FC = () => {
   const isMobile = useMediaQuery('(max-width: 700px)');
 
   return (
@@ -152,19 +139,9 @@ const Footer: React.FC<FooterProps> = ({ isTamagotchiMode = false }) => {
       </div>
       <div style={styles.center(isMobile)}>
         <div style={styles.iconsWrapper()}>
-          <div style={styles.madeBy(isTamagotchiMode)}>
+          <div style={styles.madeBy()}>
             Made with{' '}
-            {isTamagotchiMode ? (
-              <img
-                src={tamagotchiHeart}
-                alt="heart"
-                width={30}
-                height={30}
-                style={{ ...styles.heart, marginBottom: '50px' }}
-              />
-            ) : (
-              <span role="img" aria-label="heart"> ❤️ </span>
-            )}
+            <span role="img" aria-label="heart"> ❤️ </span>
             {' '}by Manasvi
           </div>
           <div style={styles.icons}>
