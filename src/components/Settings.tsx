@@ -100,12 +100,12 @@ export default function Settings({
       </button>
 
       {isOpen && (
-        <div className="settings-popover" role="dialog" aria-label="Settings">
-          <div className="settings-header">
-            <h3>Settings</h3>
+        <div className="settings-popover flow-popover" role="dialog" aria-label="Settings">
+          <div className="flow-popover-header">
+            <h3 className="flow-popover-title">Settings</h3>
             <button
               type="button"
-              className="settings-close"
+              className="flow-popover-close"
               aria-label="Close settings"
               onClick={() => setIsOpen(false)}
             >
