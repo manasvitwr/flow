@@ -1,35 +1,58 @@
-import React from "react";
-import { Clock, Coffee, Dumbbell, Moon, Sun } from "lucide-react";
-
-const HOURS = [0, 3, 6, 9, 12, 15, 18, 21];
+import { Coffee, Dumbbell, Moon, Sun } from "lucide-react";
+import Avatar from "./Avatar";
+import { formatHourLabel, offsetHour } from "../utils/timerUtils";
+import type { Bookmark } from "../types";
 
 const ICONS = {
-  coffee: <Coffee size={20} />, gym: <Dumbbell size={20} />, sleep: <Moon size={20} />, wake: <Sun size={20} />
+  coffee: <Coffee size={14} />, gym: <Dumbbell size={14} />, sleep: <Moon size={14} />, wake: <Sun size={14} />
 };
 
-export default function Timeline({ bookmarks = [], currentHour, onRemoveBookmark }) {
+interface TimelineProps {
+  bookmarks?: Bookmark[];
+  currentHour: number;
+  dayStart?: number;
+  onRemoveBookmark?: (index: number) => void;
+}
+
+export default function Timeline({
+  bookmarks = [],
+  currentHour,
+  dayStart = 0,
+  onRemoveBookmark,
+}: TimelineProps) {
+  const ticks = Array.from({ length: 8 }, (_, i) => (dayStart + i * 3) % 24);
+
   return (
     <div className="timeline-outer">
       <div className="timeline-label">Your Day</div>
       <div className="timeline-bar">
-        {HOURS.map((h) => (
-          <div key={h} className="timeline-tick" style={{ top: `${(h / 24) * 100}%` }}>
-            <span className="timeline-hour">{h === 0 ? "12 AM" : h < 12 ? `${h} AM` : h === 12 ? "12 PM" : `${h - 12} PM`}</span>
+        {/* Ticks span the whole track so labels share one right-aligned column,
+            with a fixed gap from the centered track. */}
+        {ticks.map((h) => (
+          <div key={h} className="timeline-tick" style={{ top: `${(offsetHour(h, dayStart) / 24) * 100}%` }}>
+            <span className="timeline-hour">{formatHourLabel(h)}</span>
           </div>
         ))}
-        {/* Avatar at current time */}
-        <div className="timeline-avatar" style={{ top: `${(currentHour / 24) * 100}%` }}>
+        <div className="timeline-avatar" style={{ top: `${(offsetHour(currentHour, dayStart) / 24) * 100}%` }}>
           <span className="timeline-you">You</span>
-          <img src="/src/assets/icons/avatar.svg" alt="You" />
+          <Avatar />
         </div>
-        {/* Bookmarks */}
         {bookmarks.map((bm, i) => (
           <div
             key={i}
             className="timeline-bookmark"
-            style={{ top: `${(bm.hour / 24) * 100}%`, cursor: 'pointer' }}
+            role="button"
+            tabIndex={0}
+            style={{ top: `${(offsetHour(bm.hour, dayStart) / 24) * 100}%`, cursor: 'pointer' }}
             title={bm.label || bm.type}
-            onClick={() => onRemoveBookmark && onRemoveBookmark(i)}
+            aria-label={`Remove ${bm.label || bm.type} bookmark`}
+            onClick={() => { if (onRemoveBookmark) onRemoveBookmark(i); }}
+            onKeyDown={(e) => {
+              if ((e.key === 'Enter' || e.key === ' ') && onRemoveBookmark) {
+                e.preventDefault();
+                onRemoveBookmark(i);
+              }
+            }}
           >
             {ICONS[bm.type]}
           </div>

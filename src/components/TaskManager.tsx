@@ -1,6 +1,7 @@
 import React, { useState, useRef } from "react";
+import { parseTaskMinutes } from "../utils/timerUtils";
 
-export default function TaskManager({ tasks, onAdd, onDelete, onReorder, onClose }) {
+export default function TaskManager({ tasks, onAdd, onDelete, onEdit, onReorder, onResetSession, onClose }) {
   const [editingIndex, setEditingIndex] = useState(null);
   const [editName, setEditName] = useState("");
   const [editMinutes, setEditMinutes] = useState("");
@@ -18,17 +19,16 @@ export default function TaskManager({ tasks, onAdd, onDelete, onReorder, onClose
   };
 
   const handleEditSave = (idx) => {
-    if (editName && editMinutes) {
-      const mins = Math.min(parseInt(editMinutes), 59);
-      tasks[idx].label = editName;
-      tasks[idx].duration = mins * 60;
+    const mins = parseTaskMinutes(editMinutes);
+    if (editName && mins !== null) {
+      onEdit(idx, { label: editName, duration: mins * 60 });
       setEditingIndex(null);
     }
   };
 
   const handleAddTask = () => {
-    if (newName && newMinutes) {
-      const mins = Math.min(parseInt(newMinutes), 59);
+    const mins = parseTaskMinutes(newMinutes);
+    if (newName && mins !== null) {
       onAdd({ label: newName, duration: mins * 60 });
       setNewName("");
       setNewMinutes("");
@@ -202,12 +202,13 @@ export default function TaskManager({ tasks, onAdd, onDelete, onReorder, onClose
                           flex: 1,
                           fontFamily: "Inter, sans-serif",
                           fontSize: 16,
-                          color: "#fff",
+                          color: task.completed ? "#888" : "#fff",
                           marginLeft: 15,
                           padding: 10,
+                          textDecoration: task.completed ? "line-through" : "none",
                         }}
                       >
-                        {task.label}
+                        {task.completed ? "✓ " : ""}{task.label}
                       </span>
                       <span
                         style={{
@@ -342,6 +343,24 @@ export default function TaskManager({ tasks, onAdd, onDelete, onReorder, onClose
             }}
           >
             + Add Task
+          </button>
+        )}
+        {onResetSession && (
+          <button
+            onClick={onResetSession}
+            style={{
+              marginTop: 12,
+              width: "100%",
+              border: "none",
+              background: "transparent",
+              color: "#9a9a9a",
+              fontSize: 14,
+              padding: "8px 0",
+              fontFamily: "Inter, sans-serif",
+              cursor: "pointer",
+            }}
+          >
+            Reset Session
           </button>
         )}
       </div>

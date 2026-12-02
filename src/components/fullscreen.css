@@ -1,33 +1,40 @@
+/* Fullscreen: the timer-card element itself is promoted to fullscreen, so we
+   constrain the digit scale and center the layout instead of letting the
+   container-query digit sizing grow unbounded. */
 
-.timer-card:fullscreen .timer-digits {
-  font-size: 200px;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
+.timer-card:fullscreen {
   border: none !important;
   box-shadow: none !important;
+  justify-content: center;
+  gap: 1.5rem;
+  padding: 2rem;
+  height: 100vh;
+  max-height: none;
 }
 
-
-.timer-card:fullscreen .timer-main-row{
-  transform: scale(1.5); /* Increased scale factor */
-  margin: 2rem 0; /* Add breathing room */
+.timer-card:fullscreen .timer-header-row {
+  padding: 1rem 1.5rem 0.5rem;
 }
 
-.timer-card:fullscreen .fg-manage {
-  display: none !important;
+.timer-card:fullscreen .timer-main-row {
+  flex: 1;
+  transform: none;
+  margin: 0;
+  gap: clamp(1rem, 4cqi, 3rem);
+  max-width: 1400px;
+  width: 100%;
 }
 
-.timer-card:fullscreen .task-label-pill{
-  transform: scale(1.5); /* Scale control buttons too */
-  margin-top: 3rem; /* Add spacing */
-  align-items: center;
+.timer-card:fullscreen .digit,
+.timer-card:fullscreen .d-colon {
+  font-size: clamp(5rem, 22vmin, 18rem);
 }
 
-.timer-card:fullscreen  {
-  border: none !important;
-  box-shadow: none !important;
-  align-items: center;
+.timer-card:fullscreen .task-label-pill {
+  transform: none;
+  margin-top: 0;
 }
 
+.timer-card:fullscreen .fullscreen-btn {
+  align-self: flex-end;
+}
