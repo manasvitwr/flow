@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test timerUtils.test.ts avatarUtils.test.ts storage.test.ts useTimer.test.ts useFocus.test.ts",
+    "test": "node --experimental-strip-types --test timerUtils.test.ts avatarUtils.test.ts storage.test.ts bookmarks.test.ts useTimer.test.ts useFocus.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {
