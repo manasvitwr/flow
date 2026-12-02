@@ -17,13 +17,17 @@ import {
 import { useTimer } from './hooks/useTimer';
 import { useFocus } from './hooks/useFocus';
 import { parseTasks, parseBookmarks } from './utils/storage';
-import type { Task, Bookmark } from './types';
+import { BOOKMARK_OPTIONS_KEY, DEFAULT_BOOKMARK_OPTIONS, parseBookmarkOptions, generateBookmarkId } from './utils/bookmarks';
+import type { Task, Bookmark, BookmarkOption } from './types';
 
 export default function App() {
   const [tasks, setTasks] = useState<Task[]>(() => parseTasks(localStorage.getItem(TASKS_KEY)));
   const [currentTaskIndex, setCurrentTaskIndex] = useState(0);
   const [showTaskManager, setShowTaskManager] = useState(false);
   const [bookmarks, setBookmarks] = useState<Bookmark[]>(() => parseBookmarks(localStorage.getItem(BOOKMARKS_KEY)));
+  const [bookmarkOptions, setBookmarkOptions] = useState<BookmarkOption[]>(() =>
+    parseBookmarkOptions(localStorage.getItem(BOOKMARK_OPTIONS_KEY))
+  );
 
   const [dayStart, setDayStart] = useState<number>(() => parseDayStart(localStorage.getItem(DAY_START_KEY)));
   const [intervalHours, setIntervalHours] = useState<number>(() => parseResetInterval(localStorage.getItem(FOCUS_INTERVAL_KEY)));
@@ -74,6 +78,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(bookmarks));
   }, [bookmarks]);
+
+  useEffect(() => {
+    localStorage.setItem(BOOKMARK_OPTIONS_KEY, JSON.stringify(bookmarkOptions));
+  }, [bookmarkOptions]);
 
   useEffect(() => {
     localStorage.setItem(DAY_START_KEY, String(dayStart));
@@ -153,18 +161,79 @@ export default function App() {
   };
   const handleManageTasks = () => setShowTaskManager(true);
 
-  const handleAddBookmark = (type: string, timeStr: string) => {
+  const handleAddBookmark = (optionId: string, timeStr: string) => {
     const hour = timeStringToHour(timeStr);
     if (hour === null) return;
-    const label = type === "coffee" ? "Break" :
-      type === "gym" ? "Gym" :
-        type === "sleep" ? "Sleep" :
-          type === "wake" ? "Wake Up" : type;
-    setBookmarks((prev) => [...prev, { id: crypto.randomUUID(), type, hour, label }]);
+    const option = bookmarkOptions.find((o) => o.id === optionId);
+    if (!option) return;
+    setBookmarks((prev) => [...prev, {
+      id: generateBookmarkId(),
+      optionId,
+      type: option.icon,
+      hour,
+      label: option.label,
+    }]);
   };
 
   const handleRemoveBookmark = (id: string) => {
     setBookmarks((prev) => prev.filter((b) => b.id !== id));
+  };
+
+  const handleAddBookmarkOption = (label: string, icon: string) => {
+    setBookmarkOptions((prev) => [...prev, {
+      id: generateBookmarkId(),
+      label: label.trim(),
+      icon,
+      isDefault: false,
+      active: true,
+    }]);
+  };
+
+  const handleEditBookmarkOption = (id: string, updates: { label?: string; icon?: string }) => {
+    const old = bookmarkOptions.find((o) => o.id === id);
+    setBookmarkOptions((prev) => prev.map((o) => (o.id === id ? { ...o, ...updates } : o)));
+    // Keep timeline markers referencing this option in sync with its new name
+    // and icon, matching by stable id first and legacy `type` as a fallback.
+    if (old) {
+      setBookmarks((markers) => markers.map((m) => {
+        const matches = m.optionId === id || (!m.optionId && m.type === old.icon);
+        if (!matches) return m;
+        return {
+          ...m,
+          optionId: m.optionId ?? id,
+          type: updates.icon ?? m.type,
+          label: updates.label ?? m.label,
+        };
+      }));
+    }
+  };
+
+  const handleDeleteBookmarkOption = (id: string) => {
+    setBookmarkOptions((prev) => {
+      const target = prev.find((o) => o.id === id);
+      if (!target || target.isDefault) return prev;
+      if (target.active && prev.filter((o) => o.active).length <= 1) return prev;
+      return prev.filter((o) => o.id !== id);
+    });
+  };
+
+  const handleToggleBookmarkOption = (id: string) => {
+    setBookmarkOptions((prev) => {
+      const target = prev.find((o) => o.id === id);
+      if (!target) return prev;
+      if (target.active && prev.filter((o) => o.active).length <= 1) return prev;
+      return prev.map((o) => (o.id === id ? { ...o, active: !o.active } : o));
+    });
+  };
+
+  const handleRestoreDefaultBookmarks = () => {
+    setBookmarkOptions((prev) => {
+      const defaultsById = new Map(DEFAULT_BOOKMARK_OPTIONS.map((d) => [d.id, d]));
+      return prev.map((o) => {
+        const d = defaultsById.get(o.id);
+        return d ? { ...o, label: d.label, icon: d.icon, active: true } : o;
+      });
+    });
   };
 
   const handleAddTask = (task: Pick<Task, 'label' | 'duration'>) => {
@@ -259,7 +328,15 @@ export default function App() {
                 <span className="focus-time-value">{formatFocusTime(liveSeconds)}</span>
               </div>
 
-              <BookmarkOptions onAddBookmark={handleAddBookmark} />
+              <BookmarkOptions
+                options={bookmarkOptions}
+                onAddBookmark={handleAddBookmark}
+                onAddOption={handleAddBookmarkOption}
+                onEditOption={handleEditBookmarkOption}
+                onDeleteOption={handleDeleteBookmarkOption}
+                onToggleOption={handleToggleBookmarkOption}
+                onRestoreDefaults={handleRestoreDefaultBookmarks}
+              />
 
               <Settings
                 dayStart={dayStart}

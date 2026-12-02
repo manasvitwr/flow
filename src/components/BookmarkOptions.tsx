@@ -1,23 +1,45 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Bookmark, Coffee, Dumbbell, Moon, Sun, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Bookmark, SlidersHorizontal, X } from "lucide-react";
 import TimeSelectorModal from "./TimeSelectorModal";
+import BookmarkManager from "./BookmarkManager";
+import { getBookmarkIcon } from "../utils/bookmarkIconMap";
+import type { BookmarkOption } from "../types";
 
-const BOOKMARK_ICONS = [
-  { type: "coffee", icon: <Coffee size={24} />, label: "Break" },
-  { type: "gym", icon: <Dumbbell size={24} />, label: "Gym" },
-  { type: "sleep", icon: <Moon size={24} />, label: "Sleep" },
-  { type: "wake", icon: <Sun size={24} />, label: "Wake Up" },
-];
+interface BookmarkOptionsProps {
+  options: BookmarkOption[];
+  onAddBookmark: (optionId: string, time: string) => void;
+  onAddOption: (label: string, icon: string) => void;
+  onEditOption: (id: string, updates: { label?: string; icon?: string }) => void;
+  onDeleteOption: (id: string) => void;
+  onToggleOption: (id: string) => void;
+  onRestoreDefaults: () => void;
+}
 
-export default function BookmarkOptions({ onAddBookmark }) {
+export default function BookmarkOptions({
+  options,
+  onAddBookmark,
+  onAddOption,
+  onEditOption,
+  onDeleteOption,
+  onToggleOption,
+  onRestoreDefaults,
+}: BookmarkOptionsProps) {
   const [showOptions, setShowOptions] = useState(false);
+  const [manage, setManage] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
-  const [selectedType, setSelectedType] = useState<string | null>(null);
+  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+
+  const activeOptions = options.filter((o) => o.active);
 
   useEffect(() => {
     if (!showOptions) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setShowOptions(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        if (manage) setManage(false);
+        else setShowOptions(false);
+      }
+    };
     const onClick = (e: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setShowOptions(false);
     };
@@ -27,32 +49,33 @@ export default function BookmarkOptions({ onAddBookmark }) {
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("mousedown", onClick);
     };
-  }, [showOptions]);
+  }, [showOptions, manage]);
 
-  function handleTypeClick(type: string) {
-    setSelectedType(type);
+  function handleOptionClick(optionId: string) {
+    setSelectedOptionId(optionId);
     setShowTimePicker(true);
     setShowOptions(false);
   }
 
   function handleTimeSelect(time: string) {
-    if (onAddBookmark && selectedType) {
-      onAddBookmark(selectedType, time);
-    }
+    if (selectedOptionId) onAddBookmark(selectedOptionId, time);
     setShowTimePicker(false);
-    setSelectedType(null);
+    setSelectedOptionId(null);
   }
 
-  function handleCancel() {
+  function handleCancelTime() {
     setShowTimePicker(false);
-    setSelectedType(null);
+    setSelectedOptionId(null);
   }
 
   return (
     <div className="bookmark-options" ref={rootRef}>
       <button
         className="bookmark-options-btn"
-        onClick={() => setShowOptions(!showOptions)}
+        onClick={() => {
+          setManage(false);
+          setShowOptions((open) => !open);
+        }}
         aria-haspopup="menu"
         aria-expanded={showOptions}
       >
@@ -63,34 +86,60 @@ export default function BookmarkOptions({ onAddBookmark }) {
       </button>
 
       {showOptions && (
-        <div className="bookmark-icons-row" role="menu">
-          <button
-            className="bookmark-close"
-            aria-label="Close bookmark options"
-            onClick={() => setShowOptions(false)}
-          >
-            <X size={16} />
-          </button>
-          {BOOKMARK_ICONS.map((bm) => (
+        <div className="bookmark-popover flow-popover" role="menu">
+          <div className="flow-popover-header">
+            <h3 className="flow-popover-title">{manage ? "Manage Bookmarks" : "Bookmark Options"}</h3>
             <button
-              key={bm.type}
-              className="bookmark-icon-btn"
-              role="menuitem"
-              title={bm.label}
-              onClick={() => handleTypeClick(bm.type)}
+              className="flow-popover-close"
+              aria-label="Close"
+              onClick={() => {
+                setShowOptions(false);
+                setManage(false);
+              }}
             >
-              {bm.icon}
-              <span className="bookmark-icon-label">{bm.label}</span>
+              <X size={16} />
             </button>
-          ))}
+          </div>
+
+          {manage ? (
+            <BookmarkManager
+              options={options}
+              onAdd={onAddOption}
+              onEdit={onEditOption}
+              onDelete={onDeleteOption}
+              onToggle={onToggleOption}
+              onRestoreDefaults={onRestoreDefaults}
+            />
+          ) : (
+            <>
+              <div className="bookmark-grid">
+                {activeOptions.map((opt) => {
+                  const Icon = getBookmarkIcon(opt.icon);
+                  return (
+                    <button
+                      key={opt.id}
+                      className="bookmark-icon-btn"
+                      role="menuitem"
+                      title={opt.label}
+                      onClick={() => handleOptionClick(opt.id)}
+                    >
+                      <Icon size={22} />
+                      <span className="bookmark-icon-label">{opt.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <button className="bookmark-manage-btn" onClick={() => setManage(true)}>
+                <SlidersHorizontal size={14} />
+                Manage
+              </button>
+            </>
+          )}
         </div>
       )}
 
       {showTimePicker && (
-        <TimeSelectorModal
-          onClose={handleCancel}
-          onSelect={handleTimeSelect}
-        />
+        <TimeSelectorModal onClose={handleCancelTime} onSelect={handleTimeSelect} />
       )}
     </div>
   );
